@@ -1,29 +1,37 @@
 # PCatLauncher
 
-An independent third-party launcher for Minecraft: Java Edition.
+PCatLauncher is an independent Windows launcher for Minecraft: Java Edition. It helps manage game instances and modpacks.
 
-## About
+## Microsoft sign-in and game access
 
-PCatLauncher is a launcher project for Windows 10 and Windows 11.
+Sign-in opens Microsoft's official page in the system browser. PCatLauncher does not ask users to enter their Microsoft password in the launcher.
 
-## Planned Features
+After sign-in, the launcher uses Xbox Live and XSTS authentication, then checks the Minecraft profile and game entitlements through Minecraft Services. Full-game launch requires a verified profile and Minecraft ownership.
 
-- Microsoft account authentication
-- Minecraft Java Edition license verification
-- Minecraft version management
-- Simple user interface
+Players without ownership may use the official Minecraft Demo after signing in with Microsoft, if a valid Java profile is available. Demo mode is single-player and cannot join servers. It does not provide full-game access.
 
-## Platform
+The launcher does not provide offline or local-username login, custom authentication servers, or third-party cape services.
 
-- Windows 10
-- Windows 11
+## Privacy and external services
 
-## Development
+Microsoft access and refresh tokens are stored locally and protected with Windows DPAPI. Passwords are entered only on Microsoft's official sign-in page.
 
-PCatLauncher is currently under development.
+Mod catalog features connect to Modrinth and CurseForge. The Friends feature uses ntfy.sh as a relay. Friend presence includes the chosen display name and status, and chat messages pass through the relay. Do not send sensitive information through Friends.
+
+## Cosmetics
+
+The launcher retrieves skins and capes from the signed-in Minecraft profile. Skin changes are sent to Minecraft Services for that profile.
+
+## Project status
+
+Minecraft Services access for the configured application ID is subject to Microsoft's and Minecraft's review process. This repository does not claim that the application is approved.
 
 ## Disclaimer
 
-PCatLauncher is an independent project and is not affiliated with Mojang or Microsoft.
+Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
 
-Minecraft is a trademark of Microsoft.
+Minecraft is a trademark of Microsoft. This project is independently developed and is not affiliated with Microsoft or Mojang.
+
+## Support
+
+For questions or bug reports, open an issue in this GitHub repository.
