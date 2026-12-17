@@ -293,6 +293,8 @@ function renderAccounts() {
   const nameEl = document.getElementById("sidebarAccName");
   const typeEl = document.getElementById("sidebarAccType");
   const dotEl = document.getElementById("sidebarAccDot");
+  const demoLabel = document.querySelector("#btnPlayDemo span");
+  if (demoLabel) demoLabel.textContent = t(active ? "btn_play_demo" : "btn_demo_signin");
 
   if (active) {
     nameEl.textContent = active.username;
