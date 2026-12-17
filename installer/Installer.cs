@@ -1,0 +1,533 @@
+using System;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.IO.Compression;
+using System.Net;
+using System.Net.Http;
+using System.Reflection;
+using System.Resources;
+using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.ComTypes;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading;
+using System.Windows.Forms;
+
+[assembly: AssemblyTitle("PCatLauncher Setup")]
+[assembly: AssemblyDescription("Installer for PCatLauncher Minecraft Launcher")]
+[assembly: AssemblyCompany("PurpleCat")]
+[assembly: AssemblyProduct("PCatLauncher")]
+[assembly: AssemblyCopyright("Copyright (c) 2026 PurpleCat")]
+[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: NeutralResourcesLanguage("uk-UA")]
+[assembly: ComVisible(false)]
+
+namespace PCatInstaller
+{
+    [ComImport]
+    [Guid("00021401-0000-0000-C000-000000000046")]
+    internal class ShellLink
+    {
+    }
+
+    [ComImport]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    [Guid("000214F9-0000-0000-C000-000000000046")]
+    internal interface IShellLinkW
+    {
+        void GetPath([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszFile, int cchMaxPath, IntPtr pfd, int fFlags);
+        void GetIDList(out IntPtr ppidl);
+        void SetIDList(IntPtr pidl);
+        void GetDescription([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszName, int cchMaxName);
+        void SetDescription([MarshalAs(UnmanagedType.LPWStr)] string pszName);
+        void GetWorkingDirectory([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszDir, int cchMaxPath);
+        void SetWorkingDirectory([MarshalAs(UnmanagedType.LPWStr)] string pszDir);
+        void GetArguments([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszArgs, int cchMaxPath);
+        void SetArguments([MarshalAs(UnmanagedType.LPWStr)] string pszArgs);
+        void GetHotkey(out short pwHotkey);
+        void SetHotkey(short wHotkey);
+        void GetShowCmd(out int piShowCmd);
+        void SetShowCmd(int iShowCmd);
+        void GetIconLocation([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszIconPath, int cchIconPath, out int piIcon);
+        void SetIconLocation([MarshalAs(UnmanagedType.LPWStr)] string pszIconPath, int iIcon);
+        void SetRelativePath([MarshalAs(UnmanagedType.LPWStr)] string pszPathRel, int dwReserved);
+        void Resolve(IntPtr hwnd, int fFlags);
+        void SetPath([MarshalAs(UnmanagedType.LPWStr)] string pszFile);
+    }
+
+    public class SetupForm : Form
+    {
+        private const string PythonEmbedUrl = "https://www.python.org/ftp/python/3.12.8/python-3.12.8-embed-amd64.zip";
+        private const string PythonExpectedSha256 = "8d3f33be9eb810f23c102f08475af2854e50484b8e4e06275e937be61ce3d2fb";
+        private const string GetPipUrl = "https://bootstrap.pypa.io/get-pip.py";
+
+        private static readonly string[] EmbeddedFiles = new[]
+        {
+            "backend/ai_builder.py",
+            "backend/app.py",
+            "backend/auth_manager.py",
+            "backend/config_store.py",
+            "backend/cosmetics_manager.py",
+            "backend/curseforge_api.py",
+            "backend/friends_manager.py",
+            "backend/java_manager.py",
+            "backend/launcher_core.py",
+            "backend/modrinth_api.py",
+            "ui/index.html",
+            "ui/styles.css",
+            "ui/app.js",
+            "ui/i18n.js",
+            "ui/pcat.ico",
+            "ui/pcat_logo.png",
+        };
+
+        private TextBox pathBox;
+        private Button browseBtn;
+        private CheckBox desktopChk;
+        private CheckBox startMenuChk;
+        private CheckBox launchChk;
+        private ProgressBar progressBar;
+        private Label statusLbl;
+        private Button installBtn;
+        private Button cancelBtn;
+        private bool isInstalling = false;
+
+        public SetupForm()
+        {
+            Text = "PCatLauncher — Встановлення";
+            ClientSize = new Size(520, 405);
+            FormBorderStyle = FormBorderStyle.FixedSingle;
+            MaximizeBox = false;
+            StartPosition = FormStartPosition.CenterScreen;
+            BackColor = Color.FromArgb(11, 7, 20);
+            ForeColor = Color.FromArgb(245, 240, 255);
+            Font = new Font("Segoe UI", 9.5f);
+
+            try
+            {
+                Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            }
+            catch { }
+
+            BuildUi();
+        }
+
+        private void BuildUi()
+        {
+            var headerPanel = new Panel
+            {
+                Location = new Point(20, 18),
+                Size = new Size(480, 84),
+                BackColor = Color.FromArgb(22, 16, 41)
+            };
+            Controls.Add(headerPanel);
+
+            var logoBox = new PictureBox
+            {
+                Location = new Point(14, 12),
+                Size = new Size(60, 60),
+                SizeMode = PictureBoxSizeMode.Zoom,
+                BackColor = Color.Transparent
+            };
+            try
+            {
+                using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("ui/pcat_logo.png"))
+                {
+                    if (s != null) logoBox.Image = Image.FromStream(s);
+                }
+            }
+            catch { }
+            headerPanel.Controls.Add(logoBox);
+
+            headerPanel.Controls.Add(new Label
+            {
+                Text = "PCatLauncher v1.0",
+                Location = new Point(88, 14),
+                AutoSize = true,
+                Font = new Font("Segoe UI", 15f, FontStyle.Bold),
+                ForeColor = Color.FromArgb(233, 213, 255)
+            });
+
+            headerPanel.Controls.Add(new Label
+            {
+                Text = "Офіційне завантаження Python.org + PyPI + інтерфейс PCatLauncher",
+                Location = new Point(90, 46),
+                Size = new Size(375, 28),
+                Font = new Font("Segoe UI", 8.5f),
+                ForeColor = Color.FromArgb(169, 154, 201)
+            });
+
+            Controls.Add(new Label
+            {
+                Text = "Папка встановлення:",
+                Location = new Point(22, 118),
+                AutoSize = true,
+                Font = new Font("Segoe UI", 9.5f, FontStyle.Bold)
+            });
+
+            string defaultDir = Directory.Exists(@"D:\")
+                ? @"D:\PCatLauncher"
+                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PCatLauncher");
+
+            pathBox = new TextBox
+            {
+                Text = defaultDir,
+                Location = new Point(22, 144),
+                Size = new Size(382, 28),
+                BackColor = Color.FromArgb(16, 11, 31),
+                ForeColor = Color.FromArgb(245, 240, 255),
+                BorderStyle = BorderStyle.FixedSingle
+            };
+            Controls.Add(pathBox);
+
+            browseBtn = new Button
+            {
+                Text = "Огляд...",
+                Location = new Point(412, 143),
+                Size = new Size(88, 28),
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.FromArgb(38, 25, 68),
+                ForeColor = Color.FromArgb(233, 213, 255),
+                Cursor = Cursors.Hand
+            };
+            browseBtn.FlatAppearance.BorderColor = Color.FromArgb(139, 92, 246);
+            browseBtn.Click += (s, e) =>
+            {
+                using (var dlg = new FolderBrowserDialog())
+                {
+                    dlg.Description = "Оберіть папку для встановлення PCatLauncher";
+                    if (Directory.Exists(pathBox.Text)) dlg.SelectedPath = pathBox.Text;
+                    if (dlg.ShowDialog() == DialogResult.OK)
+                    {
+                        string p = dlg.SelectedPath;
+                        if (!p.EndsWith("PCatLauncher", StringComparison.OrdinalIgnoreCase))
+                            p = Path.Combine(p, "PCatLauncher");
+                        pathBox.Text = p;
+                    }
+                }
+            };
+            Controls.Add(browseBtn);
+
+            desktopChk = new CheckBox
+            {
+                Text = "Створити ярлик на Робочому столі",
+                Checked = true,
+                Location = new Point(22, 188),
+                AutoSize = true
+            };
+            Controls.Add(desktopChk);
+
+            startMenuChk = new CheckBox
+            {
+                Text = "Додати в меню Пуск",
+                Checked = true,
+                Location = new Point(22, 216),
+                AutoSize = true
+            };
+            Controls.Add(startMenuChk);
+
+            launchChk = new CheckBox
+            {
+                Text = "Запустити PCatLauncher після встановлення",
+                Checked = true,
+                Location = new Point(22, 244),
+                AutoSize = true
+            };
+            Controls.Add(launchChk);
+
+            statusLbl = new Label
+            {
+                Text = "Готово до встановлення (потрібен інтернет для завантаження Python).",
+                Location = new Point(22, 286),
+                Size = new Size(478, 22),
+                ForeColor = Color.FromArgb(192, 132, 252)
+            };
+            Controls.Add(statusLbl);
+
+            progressBar = new ProgressBar
+            {
+                Location = new Point(22, 312),
+                Size = new Size(478, 18),
+                Minimum = 0,
+                Maximum = 100,
+                Value = 0
+            };
+            Controls.Add(progressBar);
+
+            cancelBtn = new Button
+            {
+                Text = "Скасувати",
+                Location = new Point(290, 352),
+                Size = new Size(96, 34),
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.FromArgb(26, 18, 46),
+                ForeColor = Color.FromArgb(200, 190, 225),
+                Cursor = Cursors.Hand
+            };
+            cancelBtn.FlatAppearance.BorderColor = Color.FromArgb(80, 60, 120);
+            cancelBtn.Click += (s, e) => { if (!isInstalling) Close(); };
+            Controls.Add(cancelBtn);
+
+            installBtn = new Button
+            {
+                Text = "Встановити",
+                Location = new Point(394, 352),
+                Size = new Size(106, 34),
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.FromArgb(139, 92, 246),
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
+                Cursor = Cursors.Hand
+            };
+            installBtn.FlatAppearance.BorderSize = 0;
+            installBtn.Click += OnInstallClick;
+            Controls.Add(installBtn);
+        }
+
+        private void OnInstallClick(object sender, EventArgs e)
+        {
+            string targetDir = (pathBox.Text ?? "").Trim();
+            if (string.IsNullOrEmpty(targetDir))
+            {
+                MessageBox.Show("Вкажи папку встановлення!", "PCatLauncher", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            isInstalling = true;
+            installBtn.Enabled = false;
+            browseBtn.Enabled = false;
+            pathBox.Enabled = false;
+            cancelBtn.Enabled = false;
+
+            bool mkDesktop = desktopChk.Checked;
+            bool mkStart = startMenuChk.Checked;
+            bool doLaunch = launchChk.Checked;
+
+            new Thread(() =>
+            {
+                try
+                {
+                    DoInstall(targetDir, mkDesktop, mkStart, doLaunch);
+                    BeginInvoke((Action)(() =>
+                    {
+                        statusLbl.Text = "Встановлення завершено!";
+                        progressBar.Value = 100;
+                        if (!doLaunch)
+                        {
+                            MessageBox.Show("PCatLauncher успішно встановлено!", "Готово", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        }
+                        Close();
+                    }));
+                }
+                catch (Exception ex)
+                {
+                    BeginInvoke((Action)(() =>
+                    {
+                        isInstalling = false;
+                        installBtn.Enabled = true;
+                        browseBtn.Enabled = true;
+                        pathBox.Enabled = true;
+                        cancelBtn.Enabled = true;
+                        statusLbl.Text = "Помилка: " + ex.Message;
+                        MessageBox.Show("Помилка встановлення:\n" + ex.Message, "Помилка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    }));
+                }
+            }) { IsBackground = true }.Start();
+        }
+
+        private void UpdateProgress(string msg, int pct)
+        {
+            if (IsDisposed) return;
+            BeginInvoke((Action)(() =>
+            {
+                statusLbl.Text = msg;
+                progressBar.Value = Math.Min(100, Math.Max(0, pct));
+            }));
+        }
+
+        private void DownloadFile(string url, string destPath)
+        {
+            ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12 | SecurityProtocolType.Tls11;
+            using (var http = new HttpClient())
+            {
+                http.DefaultRequestHeaders.Add("User-Agent", "PCatLauncher-Setup/1.0");
+                using (var resp = http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead).GetAwaiter().GetResult())
+                {
+                    resp.EnsureSuccessStatusCode();
+                    using (var src = resp.Content.ReadAsStreamAsync().GetAwaiter().GetResult())
+                    using (var dst = File.Create(destPath))
+                    {
+                        src.CopyTo(dst);
+                    }
+                }
+            }
+        }
+
+        private static string ComputeSha256(string filePath)
+        {
+            using (var sha = SHA256.Create())
+            using (var stream = File.OpenRead(filePath))
+            {
+                byte[] hash = sha.ComputeHash(stream);
+                var sb = new StringBuilder(hash.Length * 2);
+                foreach (byte b in hash) sb.Append(b.ToString("x2"));
+                return sb.ToString();
+            }
+        }
+
+        private void RunPython(string exe, string args, string workDir, string pipCacheDir)
+        {
+            var psi = new ProcessStartInfo
+            {
+                FileName = exe,
+                Arguments = args,
+                WorkingDirectory = workDir,
+                UseShellExecute = false,
+                WindowStyle = ProcessWindowStyle.Minimized
+            };
+            psi.EnvironmentVariables["PIP_CACHE_DIR"] = pipCacheDir;
+            using (var p = Process.Start(psi))
+            {
+                p.WaitForExit();
+                if (p.ExitCode != 0)
+                {
+                    throw new Exception("Помилка встановлення пакетів (код " + p.ExitCode + ").");
+                }
+            }
+        }
+
+        private void DoInstall(string targetDir, bool mkDesktop, bool mkStart, bool doLaunch)
+        {
+            Directory.CreateDirectory(targetDir);
+            string pyDir = Path.Combine(targetDir, ".python");
+            string cacheDir = Path.Combine(targetDir, ".cache");
+            string pipCache = Path.Combine(cacheDir, "pip");
+            Directory.CreateDirectory(pyDir);
+            Directory.CreateDirectory(cacheDir);
+            Directory.CreateDirectory(Path.Combine(targetDir, "data", "instances"));
+            Directory.CreateDirectory(Path.Combine(targetDir, "data", "runtime"));
+            Directory.CreateDirectory(Path.Combine(targetDir, "data", "java"));
+
+            UpdateProgress("Запис інтерфейсу та скриптів PCatLauncher...", 10);
+            var asm = Assembly.GetExecutingAssembly();
+            foreach (string rel in EmbeddedFiles)
+            {
+                string destPath = Path.Combine(targetDir, rel.Replace('/', '\\'));
+                Directory.CreateDirectory(Path.GetDirectoryName(destPath));
+                using (var res = asm.GetManifestResourceStream(rel))
+                {
+                    if (res == null) throw new Exception("Відсутній ресурс: " + rel);
+                    using (var fs = File.Create(destPath))
+                    {
+                        res.CopyTo(fs);
+                    }
+                }
+            }
+
+            string pyExe = Path.Combine(pyDir, "python.exe");
+            string pywExe = Path.Combine(pyDir, "pythonw.exe");
+            if (!File.Exists(pyExe))
+            {
+                UpdateProgress("Завантаження офіційного Python 3.12 з python.org...", 25);
+                string pyZip = Path.Combine(cacheDir, "py312.zip");
+                DownloadFile(PythonEmbedUrl, pyZip);
+
+                UpdateProgress("Перевірка SHA-256 контрольної суми Python...", 35);
+                string actualHash = ComputeSha256(pyZip);
+                if (!string.Equals(actualHash, PythonExpectedSha256, StringComparison.OrdinalIgnoreCase))
+                {
+                    File.Delete(pyZip);
+                    throw new Exception("SHA-256 завантаженого Python не збігається з офіційним!");
+                }
+
+                UpdateProgress("Розпакування Python 3.12...", 45);
+                using (var archive = ZipFile.OpenRead(pyZip))
+                {
+                    foreach (var entry in archive.Entries)
+                    {
+                        string destPath = Path.GetFullPath(Path.Combine(pyDir, entry.FullName.Replace('/', '\\')));
+                        if (!destPath.StartsWith(Path.GetFullPath(pyDir), StringComparison.OrdinalIgnoreCase)) continue;
+                        if (entry.FullName.EndsWith("/") || entry.FullName.EndsWith("\\"))
+                            Directory.CreateDirectory(destPath);
+                        else
+                        {
+                            Directory.CreateDirectory(Path.GetDirectoryName(destPath));
+                            entry.ExtractToFile(destPath, true);
+                        }
+                    }
+                }
+                File.Delete(pyZip);
+
+                string pth = Path.Combine(pyDir, "python312._pth");
+                if (File.Exists(pth))
+                {
+                    string txt = File.ReadAllText(pth, Encoding.UTF8).Replace("#import site", "import site");
+                    if (!txt.Contains("..\\backend")) txt += "\r\n..\\backend\r\n..\r\n";
+                    File.WriteAllText(pth, txt, Encoding.UTF8);
+                }
+            }
+
+            UpdateProgress("Налаштування pip...", 58);
+            string getPip = Path.Combine(cacheDir, "get-pip.py");
+            DownloadFile(GetPipUrl, getPip);
+            RunPython(pyExe, "\"" + getPip + "\" --no-warn-script-location", targetDir, pipCache);
+
+            UpdateProgress("Встановлення setuptools і wheel...", 70);
+            RunPython(pyExe, "-m pip install --no-warn-script-location setuptools wheel", targetDir, pipCache);
+
+            UpdateProgress("Встановлення pywebview, minecraft-launcher-lib та requests...", 82);
+            RunPython(pyExe, "-m pip install --no-warn-script-location --no-build-isolation pywebview minecraft-launcher-lib requests", targetDir, pipCache);
+
+            try { Directory.Delete(cacheDir, true); } catch { }
+
+            UpdateProgress("Створення ярликів...", 94);
+            string appPy = Path.Combine(targetDir, @"backend\app.py");
+            string ico = Path.Combine(targetDir, @"ui\pcat.ico");
+
+            if (mkDesktop)
+            {
+                string lnk = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "PCatLauncher.lnk");
+                CreateShortcut(lnk, pywExe, "\"" + appPy + "\"", targetDir, ico);
+            }
+            if (mkStart)
+            {
+                string sm = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "PCatLauncher.lnk");
+                CreateShortcut(sm, pywExe, "\"" + appPy + "\"", targetDir, ico);
+            }
+
+            if (doLaunch)
+            {
+                UpdateProgress("Запуск PCatLauncher...", 99);
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = pywExe,
+                    Arguments = "\"" + appPy + "\"",
+                    WorkingDirectory = targetDir,
+                    UseShellExecute = true
+                });
+            }
+        }
+
+        private static void CreateShortcut(string lnkPath, string target, string args, string workDir, string iconPath)
+        {
+            var link = (IShellLinkW)new ShellLink();
+            link.SetPath(target);
+            link.SetArguments(args);
+            link.SetWorkingDirectory(workDir);
+            link.SetIconLocation(iconPath, 0);
+            link.SetDescription("PCatLauncher - Minecraft Launcher");
+            var file = (IPersistFile)link;
+            file.Save(lnkPath, false);
+        }
+
+        [STAThread]
+        public static void Main()
+        {
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            Application.Run(new SetupForm());
+        }
+    }
+}

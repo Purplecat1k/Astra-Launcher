@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PCatLauncher</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="wardrobe.css" />
+  <link rel="stylesheet" href="ai_builder.css" />
+  <link rel="stylesheet" href="redesign.css" />
+</head>
+<body>
+  <!-- Animated Cosmic Purple Backdrop -->
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="ambient-glow glow-1" aria-hidden="true"></div>
+  <div class="ambient-glow glow-2" aria-hidden="true"></div>
+  <div class="ambient-glow glow-3" aria-hidden="true"></div>
+
+  <!-- Custom Frameless Titlebar -->
+  <header class="titlebar pywebview-drag-region">
+    <div class="titlebar-brand">
+      <div class="brand-logo" aria-hidden="true">
+        <img src="pcat_logo.png" alt="PCatLauncher" width="26" height="26" style="display:block;border-radius:7px;" />
+      </div>
+      <span class="brand-name">PCatLauncher</span>
+    </div>
+    <div class="titlebar-controls">
+      <button class="win-btn" id="btnWinMin" data-tip="win_min" title="Minimize">&#x2013;</button>
+      <button class="win-btn" id="btnWinMax" data-tip="win_max" title="Maximize or restore">&#x25A1;</button>
+      <button class="win-btn win-close" id="btnWinClose" data-tip="btn_close" title="Close">&#x2715;</button>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div>
+        <div class="sidebar-section-label">Menu</div>
+        <nav class="nav-list">
+          <button class="nav-item active" aria-current="page" data-page="library">
+            <span class="nav-icon">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                <rect x="14" y="14" width="7" height="7" rx="1.5" />
+              </svg>
+            </span>
+            <span>Library</span>
+          </button>
+
+          <button class="nav-item" data-page="discover">
+            <span class="nav-icon" aria-hidden="true">
+              <!-- Modrinth mark from Simple Icons (icons/modrinth.svg) -->
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" stroke="none">
+                <path d="M12.252.004a11.78 11.768 0 0 0-8.92 3.73 11 10.999 0 0 0-2.17 3.11 11.37 11.359 0 0 0-1.16 5.169c0 1.42.17 2.5.6 3.77.24.759.77 1.899 1.17 2.529a12.3 12.298 0 0 0 8.85 5.639c.44.05 2.54.07 2.76.02.2-.04.22.1-.26-1.7l-.36-1.37-1.01-.06a8.5 8.489 0 0 1-5.18-1.8 5.34 5.34 0 0 1-1.3-1.26c0-.05.34-.28.74-.5a37.572 37.545 0 0 1 2.88-1.629c.03 0 .5.45 1.06.98l1 .97 2.07-.43 2.06-.43 1.47-1.47c.8-.8 1.48-1.5 1.48-1.52 0-.09-.42-1.63-.46-1.7-.04-.06-.2-.03-1.02.18-.53.13-1.2.3-1.45.4l-.48.15-.53.53-.53.53-.93.1-.93.07-.52-.5a2.7 2.7 0 0 1-.96-1.7l-.13-.6.43-.57c.68-.9.68-.9 1.46-1.1.4-.1.65-.2.83-.33.13-.099.65-.579 1.14-1.069l.9-.9-.7-.7-.7-.7-1.95.54c-1.07.3-1.96.53-1.97.53-.03 0-2.23 2.48-2.63 2.97l-.29.35.28 1.03c.16.56.3 1.16.31 1.34l.03.3-.34.23c-.37.23-2.22 1.3-2.84 1.63-.36.2-.37.2-.44.1-.08-.1-.23-.6-.32-1.03-.18-.86-.17-2.75.02-3.73a8.84 8.839 0 0 1 7.9-6.93c.43-.03.77-.08.78-.1.06-.17.5-2.999.47-3.039-.01-.02-.1-.02-.2-.03Zm3.68.67c-.2 0-.3.1-.37.38-.06.23-.46 2.42-.46 2.52 0 .04.1.11.22.16a8.51 8.499 0 0 1 2.99 2 8.38 8.379 0 0 1 2.16 3.449 6.9 6.9 0 0 1 .4 2.8c0 1.07 0 1.27-.1 1.73a9.37 9.369 0 0 1-1.76 3.769c-.32.4-.98 1.06-1.37 1.38-.38.32-1.54 1.1-1.7 1.14-.1.03-.1.06-.07.26.03.18.64 2.56.7 2.78l.06.06a12.07 12.058 0 0 0 7.27-9.4c.13-.77.13-2.58 0-3.4a11.96 11.948 0 0 0-5.73-8.578c-.7-.42-2.05-1.06-2.25-1.06Z" />
+              </svg>
+            </span>
+            <span>Modrinth</span>
+          </button>
+
+          <button class="nav-item" data-page="curseforge">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 6h13v9H8a5 5 0 0 1-5-5zM16 8h6l-6 5M8 15l-2 5h12l-3-5M7 3h6"/>
+              </svg>
+            </span>
+            <span>CurseForge</span>
+          </button>
+
+          <div class="sidebar-section-label" data-i18n="profile_group">Player</div>
+          <button class="nav-item" data-page="friends">
+            <span class="nav-icon">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+            </span>
+            <span>Friends</span>
+            <span class="nav-badge hidden" id="friendsUnreadBadge">0</span>
+          </button>
+
+          <button class="nav-item" data-page="media">
+            <span class="nav-icon">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="16" rx="2.5" />
+                <circle cx="8.5" cy="9.5" r="1.5" />
+                <path d="M21 15l-5-5L5 20" />
+              </svg>
+            </span>
+            <span>Worlds &amp; Media</span>
+          </button>
+
+          <button class="nav-item" data-page="wardrobe">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M8 3L2 6l2 6 3-1v10h10V11l3 1 2-6-6-3a4 4 0 01-8 0Z" />
+              </svg>
+            </span>
+            <span data-i18n="wd_title">Wardrobe</span>
+          </button>
+
+          <button class="nav-item" data-page="accounts">
+            <span class="nav-icon">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+            </span>
+            <span>Accounts</span>
+          </button>
+
+          <button class="nav-item" data-page="settings">
+            <span class="nav-icon">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.41 1.11H21a2 2 0 1 1 0 4h-.09c-.64.09-1.15.51-1.51 1.11z" />
+              </svg>
+            </span>
+            <span>Settings</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="progress-card hidden" id="globalProgressCard">
+          <div class="progress-head">
+            <span id="globalProgressText">Loading…</span>
+            <span id="globalProgressPct">0%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="globalProgressFill" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div class="storage-mini" id="sidebarStorageMini">
+          <span>Storage used</span>
+          <strong id="sidebarStorageVal">0 MB</strong>
+        </div>
+
+        <button class="account-pill" id="sidebarAccountBtn" data-tip="nav_accounts" title="Manage accounts">
+          <div class="avatar-wrap">
+            <img class="account-avatar" id="sidebarAvatar" src="" alt="" />
+            <span class="avatar-dot" id="sidebarAccDot"></span>
+          </div>
+          <div class="account-meta">
+            <div class="account-name" id="sidebarAccName">No account</div>
+            <div class="account-type" id="sidebarAccType">Add account</div>
+          </div>
+        </button>
+      </div>
+      <div class="sidebar-disclaimer" lang="en">Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-view">
+      <!-- PAGE: LIBRARY -->
+      <section class="page active" id="page-library">
+        <div class="page-header">
+          <div class="library-page-title">
+            <h1>Library</h1>
+            <div id="libraryStats"></div>
+          </div>
+          <div class="header-actions">
+            <div class="demo-controls">
+              <button class="btn btn-secondary" id="btnPlayDemo"><i data-glyph="game"></i><span data-i18n="btn_play_demo">Play Demo</span></button>
+              <button class="btn btn-secondary square" id="demoOptions" aria-controls="demoMenu" aria-expanded="false" data-tip="demo_options"><i data-glyph="down"></i></button>
+              <div id="demoMenu" class="hidden">
+                <button class="btn btn-danger" id="btnDeleteDemoData"><i data-glyph="trash"></i><span data-i18n="btn_delete_demo_data">Delete Demo Data</span></button>
+              </div>
+            </div>
+            <button class="btn btn-secondary" id="btnImportMrpack" data-import-mrpack><i data-glyph="import"></i><span data-i18n="btn_import_mrpack">Import .mrpack</span></button>
+            <button class="btn btn-primary" id="btnOpenCreateModal"><i data-glyph="plus"></i><span data-i18n="btn_create_pack">New instance</span></button>
+          </div>
+        </div>
+
+        <div class="hero-card" id="heroBanner"></div>
+        <div class="collection-heading" id="collectionTools">
+          <h2><span data-i18n="lib_collection">All instances</span><span id="libraryCollectionCount" aria-live="polite">0</span></h2>
+          <button class="mini-action square" id="btnRefreshInstances" type="button" data-tip="refresh_instances"><i data-glyph="refresh"></i></button>
+          <div class="collection-tools">
+            <label class="search-pack"><i data-glyph="search"></i><input type="search" id="librarySearchInput" data-tip="search_packs_ph" autocomplete="off" /></label>
+            <label class="loader-select"><i data-glyph="filter"></i>
+              <select id="libraryLoaderFilter" data-tip="filter_label">
+                <option value="all" data-i18n="all_loaders">All loaders</option>
+                <option value="fabric">Fabric</option><option value="neoforge">NeoForge</option>
+                <option value="forge">Forge</option><option value="quilt">Quilt</option><option value="vanilla">Vanilla</option>
+              </select>
+              <i data-glyph="down"></i>
+            </label>
+            <div class="view-switch">
+              <button class="mini-action square" id="gridView" data-tip="grid_view" aria-pressed="true"><i data-glyph="grid"></i></button>
+              <button class="mini-action square" id="listView" data-tip="list_view" aria-pressed="false"><i data-glyph="list"></i></button>
+            </div>
+          </div>
+        </div>
+        <div class="instances-grid" id="instancesGrid"></div>
+      </section>
+
+      <!-- PAGE: INSTANCE DETAIL (Prism-style) -->
+      <section class="page" id="page-instance">
+        <div class="page-header">
+          <div class="inst-head-left">
+            <button class="btn btn-ghost btn-sm" id="btnBackToLibrary">← Назад</button>
+            <div id="detailIcon" class="inst-icon"></div>
+            <div class="inst-title-wrap">
+              <h1 id="instDetailName">Збірка</h1>
+              <div class="inst-badges" id="instDetailBadges"></div>
+            </div>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-ghost" id="btnInstClone" data-tip="btn_clone" title="Зробити копію збірки">❐ Дублювати</button>
+            <button class="btn btn-secondary" id="btnInstOpenFolder">📁 Папка</button>
+            <button class="btn btn-secondary" id="btnInstShortcut" data-i18n="create_instance_shortcut">＋ Ярлик</button>
+            <button class="btn btn-primary" id="btnInstLaunch">▶ Грати</button>
+            <button class="btn btn-danger hidden" id="btnInstStop">■ Зупинити</button>
+          </div>
+        </div>
+
+        <div class="tabs-bar" id="instTabs">
+          <button class="tab-btn active" data-tab="mods">Моди</button>
+          <button class="tab-btn" data-tab="resourcepacks">Ресурспаки</button>
+          <button class="tab-btn" data-tab="shaderpacks">Шейдери</button>
+          <button class="tab-btn" data-tab="worlds">Світи</button>
+          <button class="tab-btn" data-tab="screenshots">Скріншоти</button>
+          <button class="tab-btn" data-tab="console">Консоль</button>
+          <button class="tab-btn" data-tab="config">Налаштування</button>
+        </div>
+
+        <div class="tab-panel active" id="tab-content">
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <input type="text" id="instContentSearch" class="compact-input" placeholder="Фільтр файлів..." />
+              <span class="toolbar-info" id="contentCountLabel">0 файлів</span>
+            </div>
+            <div class="toolbar-actions">
+              <button class="btn btn-ghost btn-sm" id="btnEnableAllContent">Увімк. всі</button>
+              <button class="btn btn-ghost btn-sm" id="btnDisableAllContent">Вимк. всі</button>
+              <button class="btn btn-secondary btn-sm" id="btnAddLocalContent">+ З файлу</button>
+              <button class="btn btn-secondary btn-sm" id="btnBrowseCurseForgeForInst">+ CurseForge</button>
+              <button class="btn btn-primary btn-sm" id="btnBrowseModrinthForInst">+ Modrinth</button>
+            </div>
+          </div>
+          <div class="content-list" id="contentList"></div>
+        </div>
+
+        <div class="tab-panel" id="tab-worlds">
+          <div class="toolbar">
+            <div class="toolbar-info">Збережені світи цього інстансу (бекапи зберігаються в <code>data/backups/</code>)</div>
+            <button class="btn btn-secondary btn-sm" id="btnOpenBackupsDir">📁 Папка бекапів</button>
+          </div>
+          <div class="content-list" id="instWorldsList"></div>
+        </div>
+
+        <div class="tab-panel" id="tab-screenshots">
+          <div class="screenshots-grid" id="instScreenshotsGrid"></div>
+        </div>
+
+        <div class="tab-panel" id="tab-console">
+          <div class="console-box" id="consoleOutput">Логи запуску з'являться тут...</div>
+        </div>
+
+        <div class="tab-panel" id="tab-config">
+          <div class="panel-card form-grid">
+            <div class="field">
+              <label>Назва збірки</label>
+              <input type="text" id="cfgInstName" />
+            </div>
+            <div class="field">
+              <label>Виділена RAM: <strong id="cfgInstRamVal">4096 МБ</strong></label>
+              <input type="range" id="cfgInstRam" min="1024" max="16384" step="512" />
+            </div>
+            <div class="field">
+              <label>Java для цього інстансу</label>
+              <select id="cfgInstJava"></select>
+            </div>
+            <div class="field">
+              <label>Додаткові JVM-аргументи (порожньо = глобальні)</label>
+              <input type="text" id="cfgInstJvm" placeholder="-XX:+UseG1GC ..." />
+            </div>
+            <div class="field">
+              <label data-i18n="instance_icon_label">Іконка збірки</label>
+              <div class="inline-form">
+                <button class="btn btn-secondary" id="btnChangeInstanceIcon" data-i18n="choose_instance_icon">Обрати зображення</button>
+                <button class="btn btn-ghost" id="btnResetInstanceIcon" data-i18n="reset_instance_icon">Скинути</button>
+              </div>
+            </div>
+            <div class="field">
+              <label data-i18n="instance_shortcut_label">Ярлик збірки</label>
+              <div data-i18n="instance_shortcut_hint">Створить ярлик на робочому столі, який відкриє цю збірку в лаунчері.</div>
+            </div>
+            <div class="form-actions">
+              <button class="btn btn-danger" id="btnDeleteInstance">Видалити інстанс</button>
+              <button class="btn btn-primary" id="btnSaveInstCfg">Зберегти зміни</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Shared project catalog -->
+      <section class="page" id="page-discover">
+        <div class="page-header">
+          <div>
+            <h1>Каталог Modrinth</h1>
+            <p class="subtitle">Встановлення модів із залежностями, шейдерів, ресурспаків та модпаків</p>
+          </div>
+          <div class="target-inst-box">
+            <span class="label-muted">Куди ставити:</span>
+            <select id="discoverTargetSelect"></select>
+          </div>
+        </div>
+
+        <div class="discover-controls panel-card">
+          <div class="pill-tabs" id="discoverTypeTabs">
+            <button class="pill-tab active" data-ptype="mod">Моди</button>
+            <button class="pill-tab" data-ptype="resourcepack">Ресурспаки</button>
+            <button class="pill-tab" data-ptype="shader">Шейдери</button>
+            <button class="pill-tab" data-ptype="modpack">Модпаки</button>
+          </div>
+
+          <div class="search-row">
+            <input type="search" maxlength="150" id="discoverSearchInput" placeholder="Пошук модів (наприклад: Sodium, JEI, Iris, Create)..." />
+            <select id="discoverSortSelect">
+              <option value="relevance">Релевантність</option>
+              <option value="downloads">Завантаження</option>
+              <option value="updated">Нещодавно оновлені</option>
+              <option value="newest">Найновіші</option>
+            </select>
+            <button class="btn btn-primary" id="btnDiscoverSearch">Знайти</button>
+          </div>
+          <div class="catalog-options">
+            <div class="filter-chips" id="discoverFilterChips"></div>
+            <button id="cfAddFile" class="btn btn-secondary btn-sm hidden" data-i18n="btn_from_file"></button>
+            <button id="cfWebsite" class="btn btn-ghost btn-sm hidden"><span data-i18n="cf_site"></span><i data-glyph="shortcut"></i></button>
+          </div>
+        </div>
+
+        <div class="modrinth-grid" id="modrinthResults" aria-live="polite"></div>
+        <div class="catalog-pages hidden" id="catalogPages">
+          <button class="btn btn-secondary square" id="catalogPrev" data-tip="catalog_prev"><i data-glyph="left"></i></button>
+          <span id="catalogCount"></span>
+          <button class="btn btn-secondary square" id="catalogNext" data-tip="catalog_next"><i data-glyph="right"></i></button>
+        </div>
+      </section>
+
+      <!-- PAGE: AI MODPACK BUILDER -->
+      <section class="page" id="page-ai">
+        <div class="page-header">
+          <div>
+            <div class="ai-heading"><h1>ШІ-Збирач збірок</h1><span class="ai-network-warning" data-i18n="ai_network_warning">Погано працює</span></div>
+            <p class="subtitle" data-i18n="ai_sub"></p>
+          </div>
+        </div>
+
+        <div class="ai-builder-layout">
+          <div class="ai-main-column">
+            <div class="panel-card form-grid ai-chat-panel">
+              <div class="ai-chat-topbar">
+                <div class="ai-agent-mark" aria-hidden="true"><i data-glyph="magic"></i></div>
+                <div class="ai-agent-heading"><strong>PCat AI</strong><span data-i18n="ai_chat_caption">Модпак-помічник</span></div>
+                <div class="ai-model-status" id="aiModelStatus" role="status" data-i18n="ai_model_checking">Перевіряю локальну модель…</div>
+              </div>
+              <div id="aiChatLog" class="ai-chat-log" role="log" aria-live="polite" aria-relevant="additions">
+                <div class="ai-welcome" id="aiEmptyState">
+                  <span class="ai-welcome-mark" aria-hidden="true"><img src="pcat_logo.png" alt=""></span>
+                  <div><strong data-i18n="ai_welcome_title">З чого почнемо?</strong><p data-i18n="ai_welcome_desc">Опиши стиль гри або назви конкретні моди. Я перевірю їх на Modrinth для вибраної версії.</p></div>
+                </div>
+              </div>
+              <div class="field ai-message-field">
+                <label for="aiPromptInput" data-i18n="ai_prompt_label">Повідомлення</label>
+                <div class="search-row ai-composer">
+                  <input type="text" id="aiPromptInput" maxlength="2000" autocomplete="off" data-i18n-placeholder="ai_prompt_placeholder" />
+                  <select id="aiMcSelect" aria-label="Minecraft version">
+                    <option value="auto" data-i18n="ai_mc_auto">MC: Авто</option>
+                    <option value="1.20.1">1.20.1</option>
+                    <option value="1.21.1">1.21.1</option>
+                    <option value="1.21.4">1.21.4</option>
+                    <option value="26.1">26.1</option>
+                  </select>
+                  <select id="aiLoaderSelect" aria-label="Mod loader">
+                    <option value="auto" data-i18n="ai_loader_auto">Лоадер: Авто</option>
+                    <option value="forge">Forge</option>
+                    <option value="fabric">Fabric</option>
+                    <option value="neoforge">NeoForge</option>
+                    <option value="quilt">Quilt</option>
+                  </select>
+                  <button class="btn btn-primary" id="btnAiCurate" type="button" data-i18n="btn_ai_curate">Надіслати</button>
+                </div>
+              </div>
+              <div class="device-status hidden ai-progress" id="aiStatusRow" role="status" aria-live="polite">
+                <span class="pulse-dot"></span><span id="aiStatusText">ШІ аналізує запит...</span>
+              </div>
+            </div>
+
+            <div class="panel-card hidden ai-result-card" id="aiResultCard">
+              <div class="ai-result-heading">
+                <div><span class="library-eyebrow" data-i18n="ai_review_kicker">ПЕРЕГЛЯД ЗБІРКИ</span><h2 data-i18n="ai_review_title">Перевір перед створенням</h2></div>
+                <div class="ai-result-actions">
+                  <button class="btn btn-secondary btn-sm" id="btnAiCancelPack" type="button" data-i18n="btn_cancel">Скасувати</button>
+                  <button class="btn btn-primary" id="btnAiInstallPack" type="button" data-i18n="btn_ai_install">Створити збірку</button>
+                </div>
+              </div>
+              <div class="ai-pack-title-row">
+                <label for="aiPackNameInput" data-i18n="ai_pack_name">Назва збірки</label>
+                <input type="text" id="aiPackNameInput" maxlength="70" autocomplete="off" />
+              </div>
+              <div class="inst-badges ai-pack-badges" id="aiPackBadges"></div>
+              <p class="muted ai-pack-summary" id="aiPackSummary"></p>
+              <div class="ai-missing-notice hidden" id="aiMissingNotice" role="status"><span aria-hidden="true">!</span><div><strong data-i18n="ai_missing_title">Не знайдено сумісної версії</strong><p id="aiMissingMods"></p></div></div>
+              <div class="content-list ai-mod-list" id="aiModsList"></div>
+            </div>
+          </div>
+
+          <aside class="panel-card ai-side-panel">
+            <div class="ai-side-section ai-local-help"><span class="library-eyebrow" data-i18n="ai_local_kicker">ВІЛЬНА РОЗМОВА</span><h3 data-i18n="ai_local_title">Локальна модель</h3><p data-i18n="ai_local_desc">Для відкритої розмови під’єднай встановлену локальну модель Ollama. Пошук сумісних модів працює через Modrinth.</p><button class="btn btn-ghost btn-sm" type="button" id="btnAiOpenSettings" data-i18n="ai_local_settings">Налаштувати в параметрах</button>
+            </div>
+            <div class="ai-side-section ai-steps"><span class="library-eyebrow" data-i18n="ai_flow_kicker">ЯК ЦЕ ПРАЦЮЄ</span><ol><li data-i18n="ai_flow_one">Опиши тему й вибери версію</li><li data-i18n="ai_flow_two">Перевір список сумісних модів</li><li data-i18n="ai_flow_three">Вимкни зайве й створи збірку</li></ol></div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- PAGE: FRIENDS & CHAT -->
+      <section class="page" id="page-friends">
+        <div class="page-header">
+          <div>
+            <h1>Друзі та Чат</h1>
+            <p class="subtitle">Спілкуйся в реальному часі, бач у що грають друзі та ділись збірками в 1 клік</p>
+          </div>
+          <div class="my-code-card">
+            <span class="label-muted" data-i18n="fr_java_profile">Профіль Java Edition</span>
+            <strong id="myJavaFriendName"></strong>
+            <button class="btn btn-ghost btn-sm" id="btnPollFriends" type="button" data-i18n="fr_refresh">Оновити</button>
+          </div>
+        </div>
+
+        <div class="friends-layout">
+          <div class="panel-card friends-sidebar-col">
+            <form id="javaFriendForm" class="field">
+              <label for="addFriendNameInput" data-i18n="fr_java_nick">Нік друга в Minecraft: Java Edition</label>
+              <div class="inline-form">
+                <input type="text" id="addFriendNameInput" maxlength="16" autocomplete="off" spellcheck="false" />
+                <button class="btn btn-primary btn-sm" id="btnAddFriend" type="submit" data-i18n="fr_java_add">Додати</button>
+              </div>
+            </form>
+            <p id="javaFriendsStatus" class="muted" role="status"></p>
+            <div id="javaFriendsList" class="friends-list"></div>
+
+            <div id="legacyFriendsSection" class="field hidden">
+              <h3 data-i18n="fr_previous_chats">Попередні чати</h3>
+              <div class="friends-list" id="friendsList"></div>
+            </div>
+          </div>
+
+          <div class="panel-card chat-col">
+            <div class="chat-header" id="chatHeader">
+              <div>
+                <div class="content-name" id="chatPeerName">Обери друга зліва</div>
+                <div class="content-size" id="chatPeerStatus">Щоб почати спілкування</div>
+              </div>
+              <div class="chat-share-wrap hidden" id="chatShareWrap">
+                <select id="chatShareInstSelect"></select>
+                <button class="btn btn-secondary btn-sm" id="btnSharePackToFriend">📦 Надіслати збірку</button>
+              </div>
+            </div>
+
+            <div class="chat-messages" id="chatMessages">
+              <div class="muted" style="margin:auto;text-align:center;">
+                Додавай друзів за їхнім ніком Minecraft: Java Edition.
+              </div>
+            </div>
+
+            <div class="inline-form" id="chatInputRow">
+              <input type="text" id="chatMessageInput" placeholder="Напиши повідомлення другу..." disabled />
+              <button class="btn btn-primary" id="btnSendChat" disabled>Надіслати</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGE: WORLDS & MEDIA -->
+      <section class="page" id="page-media">
+        <div class="page-header">
+          <div>
+            <h1>Світи й Медіа</h1>
+            <p class="subtitle">Усі твої світи з резервним копіюванням у 1 клік та галерея скріншотів</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-secondary" id="btnMediaBackupsDir">📁 Бекапи</button>
+            <button class="btn btn-ghost" id="btnRefreshMedia">↻ Оновити</button>
+          </div>
+        </div>
+
+        <div class="pill-tabs" id="mediaSubTabs" style="margin-bottom:18px;">
+          <button class="pill-tab active" data-mtab="worlds">Світи (Saves)</button>
+          <button class="pill-tab" data-mtab="screenshots">Галерея скріншотів</button>
+        </div>
+
+        <div id="mediaWorldsWrap">
+          <div class="content-list" id="globalWorldsList"></div>
+        </div>
+        <div id="mediaShotsWrap" class="hidden">
+          <div class="screenshots-grid" id="globalScreenshotsGrid"></div>
+        </div>
+      </section>
+
+      <!-- PAGE: WARDROBE -->
+      <section class="page" id="page-wardrobe">
+        <div class="page-header">
+          <div><h1 data-i18n="wd_title">Wardrobe</h1><p class="subtitle" data-i18n="wd_sub">Official skins and capes from your Minecraft profile</p></div>
+          <div class="wd-profile">
+            <button type="button" id="wdReload" class="wd-tool" aria-label="Refresh profile"><span data-icon="refresh"></span></button>
+            <button type="button" id="wdAccount" class="wd-account"><img alt="" width="32" height="32"/><span><strong></strong><small></small></span><span data-icon="chevron"></span></button>
+          </div>
+        </div>
+        <div class="wd-notice hidden" id="wdNotice" role="status"></div>
+        <div id="wdLayout">
+          <div class="wd-stage">
+            <div class="wd-stars" aria-hidden="true"></div>
+            <div class="wd-stage-top"><div class="wd-stage-title"><strong id="wdName"></strong><small id="wdStatus"></small></div><button class="wd-tool" id="wdSpin" aria-pressed="false" aria-label="Rotate preview"><span data-icon="rotate"></span></button></div>
+            <div class="wd-scene"><div class="wd-base" aria-hidden="true"><i></i></div><canvas id="wdPreview" tabindex="0" role="img" aria-label="3D preview of official profile assets"></canvas></div>
+            <div class="wd-view-controls"><button id="wdLeft" class="wd-tool" aria-label="Turn left"><span data-icon="left"></span></button><button id="wdTurn" class="wd-tool"><span data-icon="turn"></span><span data-i18n="wd_turn">Turn</span></button><button id="wdRight" class="wd-tool" aria-label="Turn right"><span data-icon="right"></span></button></div>
+          </div>
+          <div class="wd-collection">
+            <div class="wd-tabs" id="wdTabs" role="tablist">
+              <button type="button" data-kind="skins" role="tab"><span data-icon="shirt"></span><span data-i18n="wd_skins">Skins</span></button>
+              <button type="button" data-kind="capes" role="tab"><span data-icon="cape"></span><span data-i18n="wd_capes">Capes</span></button>
+            </div>
+            <div id="wdModel" class="wd-model-switch hidden" role="group" aria-label="Skin arm model">
+              <button type="button" data-model="classic"><span data-i18n="wd_arms_classic">Regular arms</span> <small>4 px</small></button>
+              <button type="button" data-model="slim"><span data-i18n="wd_arms_slim">Slim arms</span> <small>3 px</small></button>
+            </div>
+            <div id="wdGrid" class="wd-grid" role="tabpanel"></div>
+            <button type="button" id="wdImport"><span data-icon="upload"></span><strong data-i18n="wd_import">Upload a PNG skin</strong><span data-i18n="wd_format">64x64 or 64x32, up to 1 MB. Applying updates your official profile.</span></button>
+            <p id="wdPresetsNote" class="wd-profile-note hidden" data-i18n="wd_presets_missing">Install a recent Minecraft: Java Edition version to use Steve and Alex.</p>
+            <p class="wd-profile-note" data-i18n="wd_official_only">Capes come from your verified profile. Skin changes update that profile.</p>
+          </div>
+        </div>
+        <div class="wd-footer">
+          <div class="wd-profile-note" data-i18n="wd_upload_disclaimer">A PNG skin stays a preview until you apply it to your Minecraft profile.</div>
+          <div class="wd-actions"><button id="wdUndo" class="btn btn-ghost" data-i18n="wd_undo">Undo</button><button id="wdApply" class="btn btn-primary"><span data-icon="check"></span><span id="wdApplyLabel" data-i18n="wd_apply">Apply</span></button></div>
+        </div>
+      </section>
+
+      <!-- PAGE: ACCOUNTS -->
+      <section class="page" id="page-accounts">
+        <div class="page-header"><div><h1 data-i18n="acc_title">Accounts</h1><p class="subtitle" data-i18n="acc_sub">Microsoft sign-in and Minecraft: Java Edition ownership verification</p></div></div>
+        <div class="two-col">
+          <div class="panel-card">
+            <h3 data-i18n="acc_msa_h">Sign in with Microsoft</h3>
+            <p class="muted" data-i18n="acc_msa_p">Sign-in opens Microsoft's official page in your system browser. PCatLauncher never asks for your password.</p>
+            <button class="btn btn-primary" id="btnMicrosoftLogin" data-i18n="btn_msa_login">Sign in with Microsoft</button>
+            <p class="muted account-flow-note" data-i18n="acc_flow">Full Minecraft requires ownership. The official Demo requires Microsoft sign-in, but not a purchase.</p>
+            <p class="muted" data-i18n="demo_note">Demo is single-player only and cannot join servers.</p>
+            <details class="guide-details">
+              <summary data-i18n="acc_guide_sum">Microsoft sign-in setup</summary>
+              <p class="muted" data-i18n="msa_redirect_hint">If Microsoft reports an invalid redirect_uri, check that http://localhost is registered under Mobile and desktop applications.</p>
+              <ol>
+                <li>Open the Microsoft Entra app registration that matches the ID configured in PCatLauncher.</li>
+                <li>Add the Mobile and desktop applications platform and the http://localhost redirect URI. Remove duplicate localhost entries under Web or SPA.</li>
+                <li>Enable public client flow. The launcher uses its configured Application (client) ID automatically.</li>
+                <li>Minecraft Services access may require approval through Minecraft's official application process.</li>
+              </ol>
+            </details>
+            <p class="independent-disclaimer">Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p>
+          </div>
+          <div class="panel-card"><h3 data-i18n="saved_accounts_h">Saved Microsoft accounts</h3><div class="accounts-list" id="accountsList"></div></div>
+        </div>
+      </section>
+
+      <!-- PAGE: SETTINGS -->
+      <section class="page" id="page-settings">
+        <div class="page-header">
+          <div>
+            <h1>Налаштування</h1>
+            <p class="subtitle">Глобальні параметри пам'яті, Java на диску D: та лаунчера</p>
+          </div>
+          <button class="btn btn-primary" id="btnSaveGlobalSettings">Зберегти налаштування</button>
+        </div>
+
+        <div class="two-col">
+          <div class="panel-card form-grid">
+            <h3>Запуск Minecraft</h3>
+            <div class="field">
+              <label for="setLanguage" data-i18n="set_lang_label">Мова інтерфейсу</label>
+              <select id="setLanguage"></select>
+            </div>
+            <div class="field">
+              <label for="setDefaultRam">RAM за замовчуванням: <strong id="setRamVal">4096 МБ</strong> <span class="label-muted" id="setSystemRamHint"></span></label>
+              <input type="range" id="setDefaultRam" min="1024" max="16384" step="512" />
+            </div>
+            <div class="field">
+              <label for="setDefaultJvm">JVM-аргументи за замовчуванням</label>
+              <input type="text" id="setDefaultJvm" />
+            </div>
+            <div class="field">
+              <label for="setOllamaModel">Локальна модель Ollama</label>
+              <input type="text" id="setOllamaModel" maxlength="100" autocomplete="off" placeholder="Назва вже встановленої моделі" />
+            </div>
+            <label class="checkbox-row">
+              <input type="checkbox" id="setShowSnapshots" />
+              <span>Показувати снапшоти (Snapshots) при створенні збірки</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="setCloseOnLaunch" />
+              <span>Згортати лаунчер після запуску гри</span>
+            </label>
+            <div class="path-info">Папка даних (на D:): <code id="setDataDir">...</code> • <span id="setDataSizeTxt">...</span></div>
+          </div>
+
+          <div class="panel-card">
+            <div class="card-head-row">
+              <h3>Встановлені Java (JDK)</h3>
+              <button class="btn btn-ghost btn-sm" id="btnRescanJava">Оновити</button>
+            </div>
+            <p class="muted">Лаунчер сам обирає потрібну Java під версію MC (8, 17, 21 або 25) і може автоматично завантажити Temurin на D:.</p>
+            <div class="java-dl-row">
+              <button class="btn btn-secondary btn-sm" data-dl-java="8">+ Java 8</button>
+              <button class="btn btn-secondary btn-sm" data-dl-java="17">+ Java 17</button>
+              <button class="btn btn-secondary btn-sm" data-dl-java="21">+ Java 21</button>
+              <button class="btn btn-secondary btn-sm" data-dl-java="25">+ Java 25</button>
+            </div>
+            <div class="java-list" id="javaList"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog class="modal-card" id="coverPicker" aria-labelledby="coverTitle">
+    <div class="modal-header"><h2 id="coverTitle" data-i18n="choose_cover"></h2>
+      <button class="win-btn" id="closeCover" data-tip="btn_close" type="button">✕</button>
+    </div>
+    <div id="coverChoices" class="modal-body"></div>
+  </dialog>
+
+  <!-- MODAL: CREATE INSTANCE -->
+  <div class="modal-backdrop hidden" id="createModal" role="dialog" aria-modal="true" aria-labelledby="createTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="createTitle">Нова збірка Minecraft</h2>
+        <button class="win-btn" id="btnCloseCreateModal" data-tip="btn_close">&#x2715;</button>
+      </div>
+      <div class="modal-body form-grid">
+        <div class="field">
+          <label for="newInstName">Назва збірки</label>
+          <input type="text" id="newInstName" placeholder="Наприклад: Survival 26.1 або Create Pack" />
+        </div>
+
+        <div class="field">
+          <label>Мод-завантажувач</label>
+          <div class="loader-pills" id="newInstLoaders">
+            <button class="loader-pill active" data-loader="fabric">Fabric</button>
+            <button class="loader-pill" data-loader="neoforge">NeoForge</button>
+            <button class="loader-pill" data-loader="forge">Forge</button>
+            <button class="loader-pill" data-loader="quilt">Quilt</button>
+            <button class="loader-pill" data-loader="vanilla">Vanilla</button>
+          </div>
+        </div>
+
+        <div class="two-col-compact">
+          <div class="field">
+            <label for="newInstMcVer">Версія Minecraft</label>
+            <select id="newInstMcVer"></select>
+          </div>
+          <div class="field" id="newInstLoaderVerWrap">
+            <label for="newInstLoaderVer">Версія завантажувача</label>
+            <select id="newInstLoaderVer"></select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" id="btnCancelCreateModal">Скасувати</button>
+        <button class="btn btn-primary" id="btnSubmitCreateInstance">Створити</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: MODRINTH VERSIONS -->
+  <div class="modal-backdrop hidden" id="versionsModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="verModalTitle">Оберіть версію</h2>
+        <button class="win-btn" id="btnCloseVerModal" data-tip="btn_close">&#x2715;</button>
+      </div>
+      <div class="modal-body">
+        <div class="versions-list" id="versionsList"></div>
+      </div>
+    </div>
+  </div>
+
+  <dialog id="modCrashDialog" class="modal-card mod-crash-dialog" aria-labelledby="modCrashTitle">
+    <div class="modal-header"><h2 id="modCrashTitle" data-i18n="crash_title">Збій через моди</h2></div>
+    <div class="modal-body">
+      <strong id="modCrashPack"></strong>
+      <p id="modCrashMessage" role="status"></p>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-ghost" id="btnCloseModCrash" data-i18n="crash_close">Закрити</button>
+      <button type="button" class="btn btn-secondary hidden" id="btnUndoModRepair" data-i18n="crash_undo">Скасувати зміни</button>
+      <button type="button" class="btn btn-primary" id="btnRepairMods" data-i18n="crash_repair">Виправити</button>
+    </div>
+  </dialog>
+
+  <!-- MODAL: MICROSOFT SECURE SIGN-IN -->
+  <div class="modal-backdrop hidden" id="msaAuthModal">
+    <div class="modal-card">
+      <div class="modal-header"><h2 data-i18n="msa_title">Secure Microsoft sign-in</h2><button class="win-btn" id="btnCloseMsaModal">&#x2715;</button></div>
+      <div class="modal-body auth-modal-body">
+        <p class="muted" data-i18n="msa_browser_note">Finish signing in on Microsoft's official page in your system browser. Never enter your password in PCatLauncher.</p>
+        <div class="device-status" id="msaAuthStatus"><span class="pulse-dot"></span><span data-i18n="msa_wait">Waiting for Microsoft...</span></div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-ghost" id="btnCancelMsaModal" data-i18n="btn_cancel">Cancel</button></div>
+    </div>
+  </div>
+
+  <!-- MODAL: SCREENSHOT LIGHTBOX -->
+  <div class="modal-backdrop hidden" id="lightboxModal">
+    <div class="lightbox-card">
+      <div class="modal-header">
+        <h2 id="lightboxTitle">Скріншот</h2>
+        <button class="win-btn" id="btnCloseLightbox">&#x2715;</button>
+      </div>
+      <div class="lightbox-img-wrap">
+        <img id="lightboxImg" src="" alt="" />
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-danger" id="btnDeleteLightboxShot">Видалити</button>
+        <button class="btn btn-primary" id="btnDoneLightbox">Закрити</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer" role="status" aria-live="polite"></div>
+
+  <script src="i18n.js"></script>
+  <script src="character.js"></script>
+  <script src="library.js"></script>
+  <script src="app.js"></script>
+  <script src="wardrobe.js"></script>
+</body>
+</html>
