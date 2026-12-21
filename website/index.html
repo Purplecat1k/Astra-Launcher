@@ -3,49 +3,63 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#10091c">
-  <meta name="description" content="Astra Launcher is an independent launcher for Minecraft: Java Edition. Manage instances, browse mods, and sign in with Microsoft.">
-  <title>Astra Launcher — Your space to play</title>
-  <link rel="icon" href="assets/astra.png">
-  <link rel="stylesheet" href="styles.css">
+  <title>Astra Launcher for Minecraft: Java Edition</title>
+  <meta name="theme-color" content="#0d091d">
+  <meta name="description" content="Create modpacks, switch game versions, and manage your Minecraft: Java Edition worlds in one Windows launcher.">
+  <link rel="canonical" href="https://astralauncher.com/">
+  <link rel="alternate" hreflang="en" href="https://astralauncher.com/">
+  <link rel="alternate" hreflang="uk" href="https://astralauncher.com/uk/">
+  <link rel="alternate" hreflang="de" href="https://astralauncher.com/de/">
+  <link rel="alternate" hreflang="x-default" href="https://astralauncher.com/">
+  <meta property="og:title" content="Astra Launcher for Minecraft: Java Edition">
+  <meta property="og:description" content="Create modpacks, switch game versions, and manage your Minecraft: Java Edition worlds in one Windows launcher.">
+  <meta property="og:image" content="https://astralauncher.com/assets/valley.png">
+  <meta property="og:url" content="https://astralauncher.com/">
+  <link rel="icon" href="/assets/astra.png">
+  <link rel="preload" as="font" type="font/ttf" href="/assets/Onest.ttf" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+  <script defer src="/site.js"></script>
+  <script type="module" src="/island.js"></script>
 </head>
-<body>
-  <header class="nav wrap">
-    <a class="brand" href="#top" aria-label="Astra Launcher — home"><img src="assets/astra.png" alt="" width="42" height="42"><span>ASTRA <small>LAUNCHER</small></span></a>
-    <nav aria-label="Main navigation"><a href="#features">Features</a><a href="#start">Getting started</a><a href="#questions">FAQ</a></nav>
-    <a class="nav-link" href="https://github.com/Purplecat1k/Astra-Launcher">GitHub <span aria-hidden="true">↗</span></a>
+<body class="home">
+  <div class="sky" aria-hidden="true"><canvas id="stars"></canvas><div class="horizon"></div></div>
+  <header class="top">
+    <div class="wrap bar">
+      <a class="logo" href="/"><img width="44" height="44" src="/assets/astra.png" alt="">Astra Launcher</a>
+      <nav class="wide" aria-label="Main navigation"><a href="/" aria-current="page">Home</a><a href="/Features">Features</a><a href="/Start">Get started</a><a href="/FAQ">FAQ</a></nav>
+      <div class="tools">
+        <details class="lang">
+          <summary aria-label="Language · English"><svg class="icon globe" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2c-5.6 4-5.6 16 0 20 5.6-4 5.6-16 0-20Z"/></svg>EN<svg class="icon down" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary>
+          <div class="dropdown"><a lang="en" hreflang="en" href="/" aria-current="true">English<svg class="icon check" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg></a><a lang="uk" hreflang="uk" href="/uk/">Українська</a><a lang="de" hreflang="de" href="/de/">Deutsch</a></div>
+        </details>
+        <a class="repo" href="https://github.com/Purplecat1k/Astra-Launcher" aria-label="GitHub"><svg class="icon github" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .6a11.8 11.8 0 0 0-3.73 23c.59.11.81-.26.81-.57v-2.2c-3.3.72-4-1.4-4-1.4-.54-1.37-1.32-1.74-1.32-1.74-1.07-.73.08-.72.08-.72 1.19.08 1.82 1.22 1.82 1.22 1.06 1.81 2.77 1.29 3.45.98.1-.76.41-1.28.75-1.58-2.63-.3-5.4-1.31-5.4-5.84 0-1.29.47-2.35 1.22-3.18-.12-.3-.53-1.5.12-3.14 0 0 .99-.32 3.25 1.21a11.5 11.5 0 0 1 5.9 0c2.26-1.53 3.25-1.21 3.25-1.21.65 1.64.24 2.84.12 3.14.76.83 1.22 1.89 1.22 3.18 0 4.54-2.77 5.54-5.41 5.84.43.36.81 1.08.81 2.18v3.26c0 .31.22.68.82.57A11.8 11.8 0 0 0 12 .6Z"/></svg><span>GitHub</span><svg class="icon external" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+        <details class="compact">
+          <summary aria-label="Menu"><svg class="icon menu" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></summary>
+          <nav class="dropdown" aria-label="Main navigation"><a href="/" aria-current="page">Home</a><a href="/Features">Features</a><a href="/Start">Get started</a><a href="/FAQ">FAQ</a><a href="https://github.com/Purplecat1k/Astra-Launcher">GitHub <svg class="icon external" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a></nav>
+        </details>
+      </div>
+    </div>
   </header>
-
-  <main id="top">
-    <section class="hero wrap">
-      <div class="hero-copy">
-        <div class="eyebrow"><span class="spark">✦</span> YOUR INSTANCES. YOUR ADVENTURE.</div>
-        <h1>Your universe<br><em>starts here.</em></h1>
-        <p>Your favorite modpacks, mods, and worlds in one place. Create your own space for Minecraft: Java Edition with Astra Launcher.</p>
-        <div class="actions"><a class="button primary" href="https://github.com/Purplecat1k/Astra-Launcher/releases/latest/download/PCatLauncher-Setup.exe">↓ &nbsp; Download for Windows</a><a class="button secondary" href="#features">Explore features <span>↗</span></a></div>
-        <div class="hero-meta"><span><i></i> For Windows</span><span>✦</span><span>Microsoft sign-in</span><span>✦</span><a href="https://github.com/Purplecat1k/Astra-Launcher/releases">All releases</a></div>
-      </div>
-      <div class="hero-art" aria-hidden="true"><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div><div class="art-star star-one">✦</div><div class="art-star star-two">✧</div><img class="hero-logo" src="assets/astra.png" alt=""><div class="art-label"><span>✦</span><div>ASTRA LAUNCHER<small>YOUR SPACE TO PLAY</small></div></div></div>
+  <main class="hero wrap">
+    <section class="copy">
+      <a class="release" href="https://github.com/Purplecat1k/Astra-Launcher/releases/latest"><i></i>v1.2.7<b></b>Latest release <svg class="icon next" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a>
+      <h1>Astra<span aria-hidden="true" class="sparkle"></span> <em>Launcher</em></h1>
+      <p>Create modpacks, switch game versions, and manage your Minecraft: Java Edition worlds in one Windows launcher.</p>
+      <div class="actions"><a class="btn primary" href="https://github.com/Purplecat1k/Astra-Launcher/releases/latest/download/PCatLauncher-Setup.exe"><svg class="icon windows" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M1 3.8 10.3 2.5v9H1zm10.6-1.5L23 .7v10.8H11.6zM1 12.7h9.3v9L1 20.4zm10.6 0H23v10.7l-11.4-1.6z"/></svg>Download for Windows</a><a class="btn secondary" href="/Features">Explore features <svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a></div>
     </section>
-
-    <section class="landscape wrap" aria-label="Space landscape"><div class="landscape-text"><span>EXPLORE YOUR WORLDS</span><strong>Every world tells a new story.</strong></div><span class="landscape-mark" aria-hidden="true">✦</span></section>
-
-    <section class="section wrap" id="features">
-      <div class="section-heading"><div><span class="eyebrow">✦ &nbsp; EVERYTHING IN ONE PLACE</span><h2>More playing.<br><em>Less busywork.</em></h2></div><p>Keep everything you need for your next adventure in your own library.</p></div>
-      <div class="features">
-        <article class="feature featured"><div class="feature-number">01 / LIBRARY</div><div class="feature-icon">▦</div><h3>Every instance<br>in its place</h3><p>Create separate instances, choose a game version, and manage settings for each pack.</p><div class="tags"><span>INSTANCES</span><span>JAVA EDITION</span></div></article>
-        <article class="feature"><div class="feature-number">02 / CATALOGS</div><div class="feature-icon">✧</div><h3>Discover new mods</h3><p>Browse Modrinth and CurseForge catalogs and import compatible modpacks.</p></article>
-        <article class="feature"><div class="feature-number">03 / WARDROBE</div><div class="feature-icon">◇</div><h3>Make it your style</h3><p>Manage your skins and view capes from your official Minecraft profile.</p></article>
-        <article class="feature"><div class="feature-number">04 / SETTINGS</div><div class="feature-icon">⚙</div><h3>Play your way</h3><p>Choose Java and memory settings to suit your pack and your computer.</p></article>
+    <div class="showcase">
+      <div class="model">
+        <img class="still" width="900" height="800" src="/assets/grove.webp" alt="">
+        <canvas id="island" role="img" aria-label="Floating island with a cottage and waterfall. Drag or use arrow keys to rotate."></canvas>
       </div>
-    </section>
-
-    <section class="steps-section" id="start"><div class="wrap steps-layout"><div><span class="eyebrow">✦ &nbsp; GET STARTED</span><h2>Three steps<br><em>to adventure.</em></h2><p>Start with your Microsoft account and your favorite game version.</p></div><ol class="steps"><li><span>01</span><div><h3>Download the launcher</h3><p>Open the Windows installer and follow the instructions.</p></div></li><li><span>02</span><div><h3>Sign in with Microsoft</h3><p>The official sign-in page opens in your browser.</p></div></li><li><span>03</span><div><h3>Create an instance</h3><p>Choose a version, install the mods you need, and launch the game.</p></div></li></ol></div></section>
-
-    <section class="faq wrap section" id="questions"><div class="section-heading"><div><span class="eyebrow">✦ &nbsp; QUESTIONS?</span><h2>Here are some <em>answers.</em></h2></div></div><div class="faq-grid"><details><summary>Do I need to own Minecraft?<span>+</span></summary><p>Full gameplay requires Microsoft sign-in and verified ownership of Minecraft: Java Edition. The official demo also requires Microsoft sign-in and an eligible profile.</p></details><details><summary>Is this the official Minecraft Launcher?<span>+</span></summary><p>Astra Launcher is an independent third-party application. It is not approved by or associated with Mojang or Microsoft.</p></details><details><summary>Where can I find the source code?<span>+</span></summary><p>The source code is available in the <a href="https://github.com/Purplecat1k/Astra-Launcher">GitHub repository</a>. You can also report an issue there.</p></details><details><summary>Which capes does the wardrobe show?<span>+</span></summary><p>It shows capes owned by the player and returned by the official Minecraft profile.</p></details></div></section>
-
-    <section class="cta wrap"><div><span class="eyebrow">✦ &nbsp; READY TO EXPLORE?</span><h2>Discover new <em>worlds.</em></h2><p>Your next adventure is waiting in Astra Launcher.</p></div><a class="button primary" href="https://github.com/Purplecat1k/Astra-Launcher/releases/latest/download/PCatLauncher-Setup.exe">↓ &nbsp; Download for Windows</a></section>
+      <div class="controls" hidden>
+        <button data-action="prev" aria-label="Previous island"><svg class="icon prev" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <span aria-live="polite" aria-atomic="true" class="world"><span>Cherry Grove</span><span hidden>Frost Peak</span><span hidden>Amber Woods</span></span>
+        <button data-action="next" aria-label="Next island"><svg class="icon next" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+        <button data-action="motion" data-pause="Pause rotation" data-play="Start rotation" aria-label="Pause rotation"><svg class="icon pause" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg><svg class="icon play" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l12-8Z"/></svg></button>
+      </div>
+    </div>
   </main>
-  <footer class="footer wrap"><a class="brand" href="#top"><img src="assets/astra.png" alt="" width="36" height="36"><span>ASTRA <small>LAUNCHER</small></span></a><p>Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p><a href="https://github.com/Purplecat1k/Astra-Launcher/issues">Support ↗</a></footer>
+  <footer class="wrap"><p>Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p><div><a href="https://github.com/Purplecat1k/Astra-Launcher/releases">All releases <svg class="icon external" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a href="https://github.com/Purplecat1k/Astra-Launcher/issues">Support <svg class="icon external" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></footer>
 </body>
 </html>
