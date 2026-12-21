@@ -198,3 +198,7 @@ li b{flex:none;text-align:center;margin:0}
 @media (prefers-reduced-motion:reduce){
  *,*::before,*::after{animation:none!important;transition:none!important}
 }
+
+
+.technical-alert{display:flex;flex-direction:column;gap:5px;max-width:520px;padding:14px 17px;border:1px solid #ff8b9a66;border-radius:15px;background:linear-gradient(135deg,#3a1834e8,#21162fe8);color:#f8eafa;box-shadow:0 10px 30px #08030b66;backdrop-filter:blur(14px)}
+.technical-alert strong{font-size:14px;color:#ffc1cc}.technical-alert span{font-size:14px;line-height:1.5;color:#e4d8ed}
