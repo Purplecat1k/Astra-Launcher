@@ -44,6 +44,10 @@ Not an official Minecraft product. Not approved by or associated with Mojang or 
 
 For questions or bug reports, open an issue in this repository.
 
+## Website
+
+The `website/` folder contains the static Astra Launcher site. To publish it on Render, connect this repository as a Static Site and use `website` as the publish directory. See [`website/README.md`](website/README.md) for the build settings, or deploy the included `render.yaml` as a Blueprint.
+
 ## License
 
 No project-wide license is currently included. Public visibility alone does not grant permission to reuse or redistribute the source. The bundled Onest font includes its own license file.
