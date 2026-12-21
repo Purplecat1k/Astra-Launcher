@@ -1,0 +1,28 @@
+# Python bytecode and environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.python/
+
+# Local accounts, tokens, settings, and game data
+.env
+.env.*
+data/
+*.pem
+*.p12
+*.pfx
+*.key
+
+# Build outputs and installers (publish release binaries separately)
+build/
+dist/
+*.exe
+*.msi
+*.log
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

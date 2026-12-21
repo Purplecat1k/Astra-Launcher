@@ -3,40 +3,43 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PCatLauncher</title>
+  <title>Astra Launcher</title>
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="wardrobe.css" />
-  <link rel="stylesheet" href="ai_builder.css" />
   <link rel="stylesheet" href="redesign.css" />
+  <link rel="stylesheet" href="sidebar-glass.css" />
 </head>
 <body>
-  <!-- Animated Cosmic Purple Backdrop -->
-  <div class="bg-grid" aria-hidden="true"></div>
-  <div class="ambient-glow glow-1" aria-hidden="true"></div>
-  <div class="ambient-glow glow-2" aria-hidden="true"></div>
-  <div class="ambient-glow glow-3" aria-hidden="true"></div>
-
-  <!-- Custom Frameless Titlebar -->
-  <header class="titlebar pywebview-drag-region">
-    <div class="titlebar-brand">
-      <div class="brand-logo" aria-hidden="true">
-        <img src="pcat_logo.png" alt="PCatLauncher" width="26" height="26" style="display:block;border-radius:7px;" />
-      </div>
-      <span class="brand-name">PCatLauncher</span>
+  <!-- Only the empty spaces and the wordmark drag the frameless window. -->
+  <header class="titlebar">
+    <div class="titlebar-brand pywebview-drag-region">
+      <img class="brand-logo" src="astra.png" alt="Astra Launcher" width="34" height="34" draggable="false" />
+      <button type="button" class="brand-name" id="brandSecret" title="Astra Launcher" aria-label="Astra Launcher"><span>Astra</span> Launcher</button>
     </div>
+    <button class="square rail-toggle" id="toggleSidebar" data-tip="rail_collapse" aria-expanded="true" aria-controls="pcatNav"><i data-glyph="rail"></i></button>
+    <div class="drag-space pywebview-drag-region"></div>
+    <button class="quick-trigger" id="btnQuick" aria-haspopup="dialog" aria-controls="quickDialog" aria-keyshortcuts="Control+K">
+      <i data-glyph="search"></i><span data-i18n="quick_search">Search instances and pages</span><kbd>Ctrl K</kbd>
+    </button>
+    <div class="drag-space pywebview-drag-region"></div>
+    <button id="btnActivity" class="square" data-tip="activity_title" aria-expanded="false" aria-controls="activityPanel"><i data-glyph="bell"></i><span hidden></span></button>
     <div class="titlebar-controls">
-      <button class="win-btn" id="btnWinMin" data-tip="win_min" title="Minimize">&#x2013;</button>
-      <button class="win-btn" id="btnWinMax" data-tip="win_max" title="Maximize or restore">&#x25A1;</button>
-      <button class="win-btn win-close" id="btnWinClose" data-tip="btn_close" title="Close">&#x2715;</button>
+      <button class="win-btn" id="btnWinMin" data-tip="win_min"><i data-glyph="minimize"></i></button>
+      <button class="win-btn" id="btnWinMax" data-tip="win_max"><i data-glyph="maximize"></i></button>
+      <button class="win-btn win-close" id="btnWinClose" data-tip="btn_close"><i data-glyph="close"></i></button>
     </div>
   </header>
+  <section id="activityPanel" class="popup activity-panel" hidden aria-labelledby="activityHeading">
+    <div class="popup-head"><h2 id="activityHeading" data-i18n="activity_title">Activity</h2><button class="btn btn-ghost btn-sm" id="clearActivity" data-i18n="clear_activity">Clear</button></div>
+    <div id="activityList"></div>
+  </section>
 
   <div class="app-shell">
     <!-- Sidebar -->
-    <aside class="sidebar">
+    <aside class="sidebar" id="pcatNav">
       <div>
         <div class="sidebar-section-label">Menu</div>
-        <nav class="nav-list">
+        <nav class="nav-list" aria-label="Astra Launcher">
           <button class="nav-item active" aria-current="page" data-page="library">
             <span class="nav-icon">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -68,20 +71,8 @@
             <span>CurseForge</span>
           </button>
 
-          <div class="sidebar-section-label" data-i18n="profile_group">Player</div>
-          <button class="nav-item" data-page="friends">
-            <span class="nav-icon">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                <circle cx="9" cy="7" r="4" />
-                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-              </svg>
-            </span>
-            <span>Friends</span>
-            <span class="nav-badge hidden" id="friendsUnreadBadge">0</span>
-          </button>
 
+          <div class="sidebar-section-label" data-i18n="profile_group">Player</div>
           <button class="nav-item" data-page="media">
             <span class="nav-icon">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -93,6 +84,10 @@
             <span>Worlds &amp; Media</span>
           </button>
 
+          <button class="nav-item" data-page="cat">
+            <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4l5 3a13 13 0 0 1 8 0l5-3v8c1 6-3 9-9 9S2 18 3 12Z"/><path d="M8 12v1m8-1v1m-5 3 1 1 1-1"/></svg></span>
+            <span data-i18n="cat_title">Library cat</span>
+          </button>
           <button class="nav-item" data-page="wardrobe">
             <span class="nav-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -121,6 +116,12 @@
             </span>
             <span>Settings</span>
           </button>
+          <span class="nav-glass" aria-hidden="true" hidden>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+              <path d="M10 2.5C11.2 9.8 12.5 11.1 19.5 12.4 12.5 13.6 11.2 15 10 22.2 8.8 15 7.5 13.6.5 12.4 7.5 11.1 8.8 9.8 10 2.5Z"/>
+              <path d="M19 0Q19.4 3.6 23 4 19.4 4.4 19 8 18.6 4.4 15 4 18.6 3.6 19 0Z" opacity=".85"/>
+            </svg>
+          </span>
         </nav>
       </div>
 
@@ -135,14 +136,21 @@
           </div>
         </div>
 
-        <div class="storage-mini" id="sidebarStorageMini">
+        <div class="usage-block">
+          <div class="ram-summary" id="ramSummary" hidden>
+            <div class="storage-mini"><i data-glyph="chip"></i><span data-i18n="assigned_ram">RAM limit</span><strong id="selectedRam"></strong></div>
+            <div class="ram-track" aria-hidden="true"><span></span></div>
+            <div class="ram-context"><span id="ramPack"></span><span id="ramSystem"></span></div>
+          </div>
+          <div class="storage-mini" id="sidebarStorageMini">
           <span>Storage used</span>
-          <strong id="sidebarStorageVal">0 MB</strong>
+            <strong id="sidebarStorageVal">—</strong>
+          </div>
         </div>
 
         <button class="account-pill" id="sidebarAccountBtn" data-tip="nav_accounts" title="Manage accounts">
           <div class="avatar-wrap">
-            <img class="account-avatar" id="sidebarAvatar" src="" alt="" />
+            <img class="account-avatar" id="sidebarAvatar" src="pcat_logo.png" alt="" />
             <span class="avatar-dot" id="sidebarAccDot"></span>
           </div>
           <div class="account-meta">
@@ -171,14 +179,28 @@
                 <button class="btn btn-danger" id="btnDeleteDemoData"><i data-glyph="trash"></i><span data-i18n="btn_delete_demo_data">Delete Demo Data</span></button>
               </div>
             </div>
-            <button class="btn btn-secondary" id="btnImportMrpack" data-import-mrpack><i data-glyph="import"></i><span data-i18n="btn_import_mrpack">Import .mrpack</span></button>
+            <div class="import-controls">
+              <button type="button" class="btn btn-secondary" id="btnImportMenu" aria-controls="importChoices" aria-expanded="false"><i data-glyph="import"></i><span data-i18n="library_import">Import</span><i data-glyph="down"></i></button>
+              <div id="importChoices" class="popup" hidden>
+                <button id="btnImportMrpack" data-import-mrpack><i data-glyph="box"></i><span data-i18n="btn_import_mrpack">Import .mrpack</span></button>
+                <button id="btnImportFolder"><i data-glyph="folder"></i><span data-i18n="btn_import_folder">Import instance folder</span></button>
+              </div>
+            </div>
             <button class="btn btn-primary" id="btnOpenCreateModal"><i data-glyph="plus"></i><span data-i18n="btn_create_pack">New instance</span></button>
           </div>
         </div>
 
-        <div class="hero-card" id="heroBanner"></div>
+        <div class="hero-card" id="heroBanner">
+          <div id="heroContent" aria-live="polite"></div>
+          <button id="libraryCat" type="button" data-tip="cat_spin" aria-pressed="false" hidden>
+            <canvas width="480" height="480" aria-hidden="true"></canvas>
+          </button>
+        </div>
         <div class="collection-heading" id="collectionTools">
-          <h2><span data-i18n="lib_collection">All instances</span><span id="libraryCollectionCount" aria-live="polite">0</span></h2>
+          <h2>
+            <button id="showAllPacks" type="button" aria-pressed="true"><span data-i18n="lib_collection">All instances</span><span id="libraryCollectionCount" aria-live="polite">0</span></button>
+          </h2>
+          <button id="showPinned" type="button" aria-pressed="false"><i data-glyph="star"></i><span data-i18n="library_pinned">Pinned</span></button>
           <button class="mini-action square" id="btnRefreshInstances" type="button" data-tip="refresh_instances"><i data-glyph="refresh"></i></button>
           <div class="collection-tools">
             <label class="search-pack"><i data-glyph="search"></i><input type="search" id="librarySearchInput" data-tip="search_packs_ph" autocomplete="off" /></label>
@@ -190,6 +212,14 @@
               </select>
               <i data-glyph="down"></i>
             </label>
+            <div class="sort-controls">
+              <button id="sortLibrary" class="mini-action square" data-tip="library_sort" aria-controls="sortChoices" aria-expanded="false"><i data-glyph="sort"></i></button>
+              <div id="sortChoices" class="popup" hidden>
+                <button data-sort="recent" aria-pressed="true"><i data-glyph="clock"></i><span data-i18n="sort_recent"></span></button>
+                <button data-sort="name" aria-pressed="false"><i data-glyph="alphabet"></i><span data-i18n="sort_name"></span></button>
+                <button data-sort="mods" aria-pressed="false"><i data-glyph="mods"></i><span data-i18n="sort_mods"></span></button>
+              </div>
+            </div>
             <div class="view-switch">
               <button class="mini-action square" id="gridView" data-tip="grid_view" aria-pressed="true"><i data-glyph="grid"></i></button>
               <button class="mini-action square" id="listView" data-tip="list_view" aria-pressed="false"><i data-glyph="list"></i></button>
@@ -197,6 +227,7 @@
           </div>
         </div>
         <div class="instances-grid" id="instancesGrid"></div>
+        <div class="popup" id="packMenu" hidden></div>
       </section>
 
       <!-- PAGE: INSTANCE DETAIL (Prism-style) -->
@@ -219,6 +250,24 @@
           </div>
         </div>
 
+        <section class="instance-tools">
+          <button id="btnSmartCheck" class="instance-tool">
+            <span class="feature-symbol"><i data-glyph="shield"></i></span>
+            <span class="feature-description"><strong data-i18n="smart_check_banner_title"></strong><small data-i18n="smart_summary"></small></span>
+            <i data-glyph="right"></i>
+          </button>
+          <button id="btnInstFpsProfile" class="instance-tool">
+            <span class="feature-symbol"><i data-glyph="bolt"></i></span>
+            <span class="feature-description"><strong id="fpsToolLabel" data-i18n="btn_fps_profile"></strong><small id="fpsToolHint" data-i18n="fps_summary"></small></span>
+            <i data-glyph="right"></i>
+          </button>
+          <button id="btnInstUpdateSafe" class="instance-tool">
+            <span class="feature-symbol"><i data-glyph="backup"></i></span>
+            <span class="feature-description"><strong data-i18n="btn_safe_update"></strong><small data-i18n="update_summary"></small></span>
+            <i data-glyph="right"></i>
+          </button>
+        </section>
+
         <div class="tabs-bar" id="instTabs">
           <button class="tab-btn active" data-tab="mods">Моди</button>
           <button class="tab-btn" data-tab="resourcepacks">Ресурспаки</button>
@@ -232,7 +281,7 @@
         <div class="tab-panel active" id="tab-content">
           <div class="toolbar">
             <div class="toolbar-left">
-              <input type="text" id="instContentSearch" class="compact-input" placeholder="Фільтр файлів..." />
+              <label class="filter-box"><i data-glyph="search"></i><input type="search" id="instContentSearch" data-tip="filter_files_ph" class="compact-input" placeholder="Фільтр файлів..." /></label>
               <span class="toolbar-info" id="contentCountLabel">0 файлів</span>
             </div>
             <div class="toolbar-actions">
@@ -265,19 +314,19 @@
         <div class="tab-panel" id="tab-config">
           <div class="panel-card form-grid">
             <div class="field">
-              <label>Назва збірки</label>
+              <label for="cfgInstName">Назва збірки</label>
               <input type="text" id="cfgInstName" />
             </div>
             <div class="field">
-              <label>Виділена RAM: <strong id="cfgInstRamVal">4096 МБ</strong></label>
+              <label for="cfgInstRam">Виділена RAM: <strong id="cfgInstRamVal">4096 МБ</strong></label>
               <input type="range" id="cfgInstRam" min="1024" max="16384" step="512" />
             </div>
             <div class="field">
-              <label>Java для цього інстансу</label>
+              <label for="cfgInstJava">Java для цього інстансу</label>
               <select id="cfgInstJava"></select>
             </div>
             <div class="field">
-              <label>Додаткові JVM-аргументи (порожньо = глобальні)</label>
+              <label for="cfgInstJvm">Додаткові JVM-аргументи (порожньо = глобальні)</label>
               <input type="text" id="cfgInstJvm" placeholder="-XX:+UseG1GC ..." />
             </div>
             <div class="field">
@@ -321,7 +370,7 @@
           </div>
 
           <div class="search-row">
-            <input type="search" maxlength="150" id="discoverSearchInput" placeholder="Пошук модів (наприклад: Sodium, JEI, Iris, Create)..." />
+            <label class="filter-box"><i data-glyph="search"></i><input type="search" maxlength="150" id="discoverSearchInput" data-tip="disc_search_ph" placeholder="Пошук модів" /></label>
             <select id="discoverSortSelect">
               <option value="relevance">Релевантність</option>
               <option value="downloads">Завантаження</option>
@@ -345,140 +394,6 @@
         </div>
       </section>
 
-      <!-- PAGE: AI MODPACK BUILDER -->
-      <section class="page" id="page-ai">
-        <div class="page-header">
-          <div>
-            <div class="ai-heading"><h1>ШІ-Збирач збірок</h1><span class="ai-network-warning" data-i18n="ai_network_warning">Погано працює</span></div>
-            <p class="subtitle" data-i18n="ai_sub"></p>
-          </div>
-        </div>
-
-        <div class="ai-builder-layout">
-          <div class="ai-main-column">
-            <div class="panel-card form-grid ai-chat-panel">
-              <div class="ai-chat-topbar">
-                <div class="ai-agent-mark" aria-hidden="true"><i data-glyph="magic"></i></div>
-                <div class="ai-agent-heading"><strong>PCat AI</strong><span data-i18n="ai_chat_caption">Модпак-помічник</span></div>
-                <div class="ai-model-status" id="aiModelStatus" role="status" data-i18n="ai_model_checking">Перевіряю локальну модель…</div>
-              </div>
-              <div id="aiChatLog" class="ai-chat-log" role="log" aria-live="polite" aria-relevant="additions">
-                <div class="ai-welcome" id="aiEmptyState">
-                  <span class="ai-welcome-mark" aria-hidden="true"><img src="pcat_logo.png" alt=""></span>
-                  <div><strong data-i18n="ai_welcome_title">З чого почнемо?</strong><p data-i18n="ai_welcome_desc">Опиши стиль гри або назви конкретні моди. Я перевірю їх на Modrinth для вибраної версії.</p></div>
-                </div>
-              </div>
-              <div class="field ai-message-field">
-                <label for="aiPromptInput" data-i18n="ai_prompt_label">Повідомлення</label>
-                <div class="search-row ai-composer">
-                  <input type="text" id="aiPromptInput" maxlength="2000" autocomplete="off" data-i18n-placeholder="ai_prompt_placeholder" />
-                  <select id="aiMcSelect" aria-label="Minecraft version">
-                    <option value="auto" data-i18n="ai_mc_auto">MC: Авто</option>
-                    <option value="1.20.1">1.20.1</option>
-                    <option value="1.21.1">1.21.1</option>
-                    <option value="1.21.4">1.21.4</option>
-                    <option value="26.1">26.1</option>
-                  </select>
-                  <select id="aiLoaderSelect" aria-label="Mod loader">
-                    <option value="auto" data-i18n="ai_loader_auto">Лоадер: Авто</option>
-                    <option value="forge">Forge</option>
-                    <option value="fabric">Fabric</option>
-                    <option value="neoforge">NeoForge</option>
-                    <option value="quilt">Quilt</option>
-                  </select>
-                  <button class="btn btn-primary" id="btnAiCurate" type="button" data-i18n="btn_ai_curate">Надіслати</button>
-                </div>
-              </div>
-              <div class="device-status hidden ai-progress" id="aiStatusRow" role="status" aria-live="polite">
-                <span class="pulse-dot"></span><span id="aiStatusText">ШІ аналізує запит...</span>
-              </div>
-            </div>
-
-            <div class="panel-card hidden ai-result-card" id="aiResultCard">
-              <div class="ai-result-heading">
-                <div><span class="library-eyebrow" data-i18n="ai_review_kicker">ПЕРЕГЛЯД ЗБІРКИ</span><h2 data-i18n="ai_review_title">Перевір перед створенням</h2></div>
-                <div class="ai-result-actions">
-                  <button class="btn btn-secondary btn-sm" id="btnAiCancelPack" type="button" data-i18n="btn_cancel">Скасувати</button>
-                  <button class="btn btn-primary" id="btnAiInstallPack" type="button" data-i18n="btn_ai_install">Створити збірку</button>
-                </div>
-              </div>
-              <div class="ai-pack-title-row">
-                <label for="aiPackNameInput" data-i18n="ai_pack_name">Назва збірки</label>
-                <input type="text" id="aiPackNameInput" maxlength="70" autocomplete="off" />
-              </div>
-              <div class="inst-badges ai-pack-badges" id="aiPackBadges"></div>
-              <p class="muted ai-pack-summary" id="aiPackSummary"></p>
-              <div class="ai-missing-notice hidden" id="aiMissingNotice" role="status"><span aria-hidden="true">!</span><div><strong data-i18n="ai_missing_title">Не знайдено сумісної версії</strong><p id="aiMissingMods"></p></div></div>
-              <div class="content-list ai-mod-list" id="aiModsList"></div>
-            </div>
-          </div>
-
-          <aside class="panel-card ai-side-panel">
-            <div class="ai-side-section ai-local-help"><span class="library-eyebrow" data-i18n="ai_local_kicker">ВІЛЬНА РОЗМОВА</span><h3 data-i18n="ai_local_title">Локальна модель</h3><p data-i18n="ai_local_desc">Для відкритої розмови під’єднай встановлену локальну модель Ollama. Пошук сумісних модів працює через Modrinth.</p><button class="btn btn-ghost btn-sm" type="button" id="btnAiOpenSettings" data-i18n="ai_local_settings">Налаштувати в параметрах</button>
-            </div>
-            <div class="ai-side-section ai-steps"><span class="library-eyebrow" data-i18n="ai_flow_kicker">ЯК ЦЕ ПРАЦЮЄ</span><ol><li data-i18n="ai_flow_one">Опиши тему й вибери версію</li><li data-i18n="ai_flow_two">Перевір список сумісних модів</li><li data-i18n="ai_flow_three">Вимкни зайве й створи збірку</li></ol></div>
-          </aside>
-        </div>
-      </section>
-
-      <!-- PAGE: FRIENDS & CHAT -->
-      <section class="page" id="page-friends">
-        <div class="page-header">
-          <div>
-            <h1>Друзі та Чат</h1>
-            <p class="subtitle">Спілкуйся в реальному часі, бач у що грають друзі та ділись збірками в 1 клік</p>
-          </div>
-          <div class="my-code-card">
-            <span class="label-muted" data-i18n="fr_java_profile">Профіль Java Edition</span>
-            <strong id="myJavaFriendName"></strong>
-            <button class="btn btn-ghost btn-sm" id="btnPollFriends" type="button" data-i18n="fr_refresh">Оновити</button>
-          </div>
-        </div>
-
-        <div class="friends-layout">
-          <div class="panel-card friends-sidebar-col">
-            <form id="javaFriendForm" class="field">
-              <label for="addFriendNameInput" data-i18n="fr_java_nick">Нік друга в Minecraft: Java Edition</label>
-              <div class="inline-form">
-                <input type="text" id="addFriendNameInput" maxlength="16" autocomplete="off" spellcheck="false" />
-                <button class="btn btn-primary btn-sm" id="btnAddFriend" type="submit" data-i18n="fr_java_add">Додати</button>
-              </div>
-            </form>
-            <p id="javaFriendsStatus" class="muted" role="status"></p>
-            <div id="javaFriendsList" class="friends-list"></div>
-
-            <div id="legacyFriendsSection" class="field hidden">
-              <h3 data-i18n="fr_previous_chats">Попередні чати</h3>
-              <div class="friends-list" id="friendsList"></div>
-            </div>
-          </div>
-
-          <div class="panel-card chat-col">
-            <div class="chat-header" id="chatHeader">
-              <div>
-                <div class="content-name" id="chatPeerName">Обери друга зліва</div>
-                <div class="content-size" id="chatPeerStatus">Щоб почати спілкування</div>
-              </div>
-              <div class="chat-share-wrap hidden" id="chatShareWrap">
-                <select id="chatShareInstSelect"></select>
-                <button class="btn btn-secondary btn-sm" id="btnSharePackToFriend">📦 Надіслати збірку</button>
-              </div>
-            </div>
-
-            <div class="chat-messages" id="chatMessages">
-              <div class="muted" style="margin:auto;text-align:center;">
-                Додавай друзів за їхнім ніком Minecraft: Java Edition.
-              </div>
-            </div>
-
-            <div class="inline-form" id="chatInputRow">
-              <input type="text" id="chatMessageInput" placeholder="Напиши повідомлення другу..." disabled />
-              <button class="btn btn-primary" id="btnSendChat" disabled>Надіслати</button>
-            </div>
-          </div>
-        </div>
-      </section>
-
       <!-- PAGE: WORLDS & MEDIA -->
       <section class="page" id="page-media">
         <div class="page-header">
@@ -492,7 +407,7 @@
           </div>
         </div>
 
-        <div class="pill-tabs" id="mediaSubTabs" style="margin-bottom:18px;">
+        <div class="pill-tabs" id="mediaSubTabs">
           <button class="pill-tab active" data-mtab="worlds">Світи (Saves)</button>
           <button class="pill-tab" data-mtab="screenshots">Галерея скріншотів</button>
         </div>
@@ -505,6 +420,26 @@
         </div>
       </section>
 
+      <section class="page" id="page-cat">
+        <div class="page-header">
+          <div><h1 data-i18n="cat_title">Library cat</h1><p class="subtitle" data-i18n="cat_intro">Choose your cat. Changes are saved automatically.</p></div>
+          <button type="button" id="showCatLibrary" class="btn btn-primary"><span data-i18n="cat_view">View in Library</span> →</button>
+        </div>
+        <div class="cat-options">
+          <button type="button" data-cat-model="round">
+            <span class="cat-scene" aria-hidden="true"><span></span></span>
+            <span class="cat-caption"><small>01</small><strong data-i18n="cat_round">Classic</strong><span class="cat-active" data-i18n="cat_active">Selected</span></span>
+          </button>
+          <button type="button" data-cat-model="cube">
+            <span class="cat-scene" aria-hidden="true"><span></span></span>
+            <span class="cat-caption"><small>02</small><strong data-i18n="cat_cube">Pixel</strong><span class="cat-active" data-i18n="cat_active">Selected</span></span>
+          </button>
+          <button type="button" data-cat-model="none">
+            <span class="cat-scene cat-scene-empty" aria-hidden="true"><span></span><span class="cat-empty-mark">✦</span></span>
+            <span class="cat-caption"><small>03</small><strong data-i18n="cat_none">No cat</strong><span class="cat-active" data-i18n="cat_active">Selected</span></span>
+          </button>
+        </div>
+      </section>
       <!-- PAGE: WARDROBE -->
       <section class="page" id="page-wardrobe">
         <div class="page-header">
@@ -549,7 +484,7 @@
         <div class="two-col">
           <div class="panel-card">
             <h3 data-i18n="acc_msa_h">Sign in with Microsoft</h3>
-            <p class="muted" data-i18n="acc_msa_p">Sign-in opens Microsoft's official page in your system browser. PCatLauncher never asks for your password.</p>
+            <p class="muted" data-i18n="acc_msa_p">Sign-in opens Microsoft's official page in your system browser. Astra Launcher never asks for your password.</p>
             <button class="btn btn-primary" id="btnMicrosoftLogin" data-i18n="btn_msa_login">Sign in with Microsoft</button>
             <p class="muted account-flow-note" data-i18n="acc_flow">Full Minecraft requires ownership. The official Demo requires Microsoft sign-in, but not a purchase.</p>
             <p class="muted" data-i18n="demo_note">Demo is single-player only and cannot join servers.</p>
@@ -557,7 +492,7 @@
               <summary data-i18n="acc_guide_sum">Microsoft sign-in setup</summary>
               <p class="muted" data-i18n="msa_redirect_hint">If Microsoft reports an invalid redirect_uri, check that http://localhost is registered under Mobile and desktop applications.</p>
               <ol>
-                <li>Open the Microsoft Entra app registration that matches the ID configured in PCatLauncher.</li>
+                <li>Open the Microsoft Entra app registration that matches the ID configured in Astra Launcher.</li>
                 <li>Add the Mobile and desktop applications platform and the http://localhost redirect URI. Remove duplicate localhost entries under Web or SPA.</li>
                 <li>Enable public client flow. The launcher uses its configured Application (client) ID automatically.</li>
                 <li>Minecraft Services access may require approval through Minecraft's official application process.</li>
@@ -594,10 +529,6 @@
               <label for="setDefaultJvm">JVM-аргументи за замовчуванням</label>
               <input type="text" id="setDefaultJvm" />
             </div>
-            <div class="field">
-              <label for="setOllamaModel">Локальна модель Ollama</label>
-              <input type="text" id="setOllamaModel" maxlength="100" autocomplete="off" placeholder="Назва вже встановленої моделі" />
-            </div>
             <label class="checkbox-row">
               <input type="checkbox" id="setShowSnapshots" />
               <span>Показувати снапшоти (Snapshots) при створенні збірки</span>
@@ -624,13 +555,26 @@
             <div class="java-list" id="javaList"></div>
           </div>
         </div>
+
+        <div class="panel-card launcher-update-card" id="launcherUpdateCard">
+          <div class="card-head-row">
+            <h3>Оновлення Astra Launcher</h3>
+            <span class="badge" id="launcherCurrentVersion">v1.2.1</span>
+          </div>
+          <p class="muted">Перевір нову версію. Оновлення зберігає акаунти, збірки та світи.</p>
+          <div class="launcher-update-actions">
+            <button class="btn btn-secondary btn-sm" id="btnCheckLauncherUpdate">Перевірити оновлення</button>
+            <button class="btn btn-primary btn-sm hidden" id="btnInstallLauncherUpdate">Завантажити й оновити</button>
+            <span class="muted" id="launcherUpdateStatus" role="status" aria-live="polite"></span>
+          </div>
+        </div>
       </section>
     </main>
   </div>
 
   <dialog class="modal-card" id="coverPicker" aria-labelledby="coverTitle">
     <div class="modal-header"><h2 id="coverTitle" data-i18n="choose_cover"></h2>
-      <button class="win-btn" id="closeCover" data-tip="btn_close" type="button">✕</button>
+      <button class="win-btn" id="closeCover" data-tip="btn_close" type="button"><i data-glyph="close"></i></button>
     </div>
     <div id="coverChoices" class="modal-body"></div>
   </dialog>
@@ -640,7 +584,7 @@
     <div class="modal-card">
       <div class="modal-header">
         <h2 id="createTitle">Нова збірка Minecraft</h2>
-        <button class="win-btn" id="btnCloseCreateModal" data-tip="btn_close">&#x2715;</button>
+        <button class="win-btn" id="btnCloseCreateModal" data-tip="btn_close"><i data-glyph="close"></i></button>
       </div>
       <div class="modal-body form-grid">
         <div class="field">
@@ -678,11 +622,11 @@
   </div>
 
   <!-- MODAL: MODRINTH VERSIONS -->
-  <div class="modal-backdrop hidden" id="versionsModal">
+  <div class="modal-backdrop hidden" id="versionsModal" role="dialog" aria-modal="true" aria-labelledby="verModalTitle">
     <div class="modal-card">
       <div class="modal-header">
         <h2 id="verModalTitle">Оберіть версію</h2>
-        <button class="win-btn" id="btnCloseVerModal" data-tip="btn_close">&#x2715;</button>
+        <button class="win-btn" id="btnCloseVerModal" data-tip="btn_close"><i data-glyph="close"></i></button>
       </div>
       <div class="modal-body">
         <div class="versions-list" id="versionsList"></div>
@@ -703,12 +647,35 @@
     </div>
   </dialog>
 
+  <dialog id="smartCheckDialog" class="modal-card smart-check-dialog" aria-labelledby="smartCheckTitle">
+    <div class="modal-header"><div><h2 id="smartCheckTitle" data-i18n="smart_check_title">Smart Launch check</h2><p class="muted" id="smartCheckSummary"></p></div>
+      <button class="win-btn" id="btnCloseSmartCheck" type="button" data-tip="btn_close"><i data-glyph="close"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="smart-check-prompt" id="smartCheckPrompt">
+        <div class="smart-prompt-icon" aria-hidden="true"><i data-glyph="shield"></i></div>
+        <h3 data-i18n="smart_check_prompt_title">Перевірити збірку перед запуском?</h3>
+        <p data-i18n="smart_check_prompt_desc">Smart Check перевірить Java, пам’ять, файли та акаунт. Перевірка нічого не змінює.</p>
+      </div>
+      <div class="smart-check-list hidden" id="smartCheckList" aria-live="polite"></div>
+    </div>
+    <div class="modal-footer" id="smartCheckPromptActions">
+      <button class="btn btn-ghost" id="btnSmartPromptCancel" type="button" data-i18n="btn_cancel">Скасувати</button>
+      <button class="btn btn-secondary" id="btnSmartPromptSkip" type="button" data-i18n="smart_check_skip">Грати без перевірки</button>
+      <button class="btn btn-primary" id="btnSmartPromptCheck" type="button" data-i18n="smart_check_btn">Перевірити збірку</button>
+    </div>
+    <div class="modal-footer hidden" id="smartCheckResultActions">
+      <button class="btn btn-ghost" id="btnDoneSmartCheck" type="button" data-i18n="btn_close">Close</button>
+      <button class="btn btn-primary hidden" id="btnContinueSmartLaunch" type="button" data-i18n="smart_check_play">Грати</button>
+    </div>
+  </dialog>
+
   <!-- MODAL: MICROSOFT SECURE SIGN-IN -->
-  <div class="modal-backdrop hidden" id="msaAuthModal">
+  <div class="modal-backdrop hidden" id="msaAuthModal" role="dialog" aria-modal="true" aria-labelledby="msaTitle">
     <div class="modal-card">
-      <div class="modal-header"><h2 data-i18n="msa_title">Secure Microsoft sign-in</h2><button class="win-btn" id="btnCloseMsaModal">&#x2715;</button></div>
+      <div class="modal-header"><h2 id="msaTitle" data-i18n="msa_title">Secure Microsoft sign-in</h2><button class="win-btn" id="btnCloseMsaModal" data-tip="btn_close"><i data-glyph="close"></i></button></div>
       <div class="modal-body auth-modal-body">
-        <p class="muted" data-i18n="msa_browser_note">Finish signing in on Microsoft's official page in your system browser. Never enter your password in PCatLauncher.</p>
+        <p class="muted" data-i18n="msa_browser_note">Finish signing in on Microsoft's official page in your system browser. Never enter your password in Astra Launcher.</p>
         <div class="device-status" id="msaAuthStatus"><span class="pulse-dot"></span><span data-i18n="msa_wait">Waiting for Microsoft...</span></div>
       </div>
       <div class="modal-footer"><button class="btn btn-ghost" id="btnCancelMsaModal" data-i18n="btn_cancel">Cancel</button></div>
@@ -716,11 +683,11 @@
   </div>
 
   <!-- MODAL: SCREENSHOT LIGHTBOX -->
-  <div class="modal-backdrop hidden" id="lightboxModal">
+  <div class="modal-backdrop hidden" id="lightboxModal" role="dialog" aria-modal="true" aria-labelledby="lightboxTitle">
     <div class="lightbox-card">
       <div class="modal-header">
         <h2 id="lightboxTitle">Скріншот</h2>
-        <button class="win-btn" id="btnCloseLightbox">&#x2715;</button>
+        <button class="win-btn" id="btnCloseLightbox" data-tip="btn_close"><i data-glyph="close"></i></button>
       </div>
       <div class="lightbox-img-wrap">
         <img id="lightboxImg" src="" alt="" />
@@ -732,12 +699,37 @@
     </div>
   </div>
 
+  <dialog id="quickDialog" aria-labelledby="quickLabel">
+    <label class="quick-input" for="quickSearch">
+      <i data-glyph="search"></i>
+      <span id="quickLabel" class="visually-hidden" data-i18n="quick_search"></span>
+      <input id="quickSearch" type="search" role="combobox" data-i18n-placeholder="quick_search" aria-controls="quickResults" aria-expanded="true" aria-autocomplete="list" autocomplete="off" spellcheck="false" autofocus />
+      <kbd>Esc</kbd>
+    </label>
+    <div id="quickResults" role="listbox"></div>
+    <footer><kbd>↑</kbd><kbd>↓</kbd><span data-i18n="quick_move"></span><kbd>Enter</kbd><span data-i18n="quick_open"></span></footer>
+  </dialog>
+
   <div class="toast-container" id="toastContainer" role="status" aria-live="polite"></div>
 
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none">
+    <defs>
+      <filter id="sidebar-refraction" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feImage preserveAspectRatio="none" result="lensMap"/>
+        <feDisplacementMap in="SourceGraphic" in2="lensMap" scale="20" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+    </defs>
+  </svg>
   <script src="i18n.js"></script>
   <script src="character.js"></script>
   <script src="library.js"></script>
   <script src="app.js"></script>
+  <script src="shell.js"></script>
+  <script src="easter-egg.js"></script>
+  <script src="sidebar-glass.js"></script>
   <script src="wardrobe.js"></script>
+  <script src="cat-model.js"></script>
+  <script src="cat-renderer.js?v=20261219-voxel-depth3"></script>
+  <script src="library-cat.js"></script>
 </body>
 </html>

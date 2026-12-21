@@ -40,7 +40,7 @@ def _minecraft_token_from_microsoft(oauth_token: str) -> str:
 
 def _safe_profile(access_token):
     headers = {"Authorization": f"Bearer {access_token}", "Accept": "application/json",
-               "User-Agent": "PCatLauncher"}
+               "User-Agent": "AstraLauncher/1.2.7"}
     try:
         entitlements = requests.get(ENTITLEMENTS_URL, headers=headers, timeout=15)
         entitlements.raise_for_status()
@@ -109,7 +109,7 @@ def remove_account(account_id: str) -> dict:
 def _configured_client_id(client_id: str = "") -> str:
     requested = str(client_id or "").strip()
     if requested and requested.lower() != MICROSOFT_CLIENT_ID:
-        raise ValueError("PCatLauncher uses its configured Microsoft application ID.")
+        raise ValueError("Astra Launcher uses its configured Microsoft application ID.")
     return MICROSOFT_CLIENT_ID
 
 
@@ -131,7 +131,7 @@ def _callback_server():
             callback_url.append(f"{redirect_uri}{self.path}")
             callback_received.set()
             body = ("<!doctype html><meta charset=utf-8><title>Sign-in complete</title>"
-                    "<p>Microsoft sign-in complete. You can return to PCatLauncher.</p>").encode()
+                    "<p>Microsoft sign-in complete. You can return to Astra Launcher.</p>").encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))

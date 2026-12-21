@@ -14,13 +14,13 @@ using System.Text;
 using System.Threading;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("PCatLauncher Setup")]
-[assembly: AssemblyDescription("Installer for PCatLauncher Minecraft Launcher")]
+[assembly: AssemblyTitle("Astra Launcher Setup")]
+[assembly: AssemblyDescription("Installer for Astra Launcher")]
 [assembly: AssemblyCompany("PurpleCat")]
-[assembly: AssemblyProduct("PCatLauncher")]
+[assembly: AssemblyProduct("Astra Launcher")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 PurpleCat")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.2.7.0")]
+[assembly: AssemblyFileVersion("1.2.7.0")]
 [assembly: NeutralResourcesLanguage("uk-UA")]
 [assembly: ComVisible(false)]
 
@@ -65,8 +65,6 @@ namespace PCatInstaller
 
         private static readonly string[] EmbeddedFiles = new[]
         {
-            "backend/ai_builder.py",
-            "backend/ai_language.py",
             "backend/app.py",
             "backend/auth_manager.py",
             "backend/config_store.py",
@@ -77,14 +75,23 @@ namespace PCatInstaller
             "backend/java_manager.py",
             "backend/launcher_core.py",
             "backend/mod_repair.py",
+            "backend/pack_tools.py",
             "backend/modrinth_api.py",
             "backend/skin_png.py",
-            "ui/ai_builder.css",
+            "backend/updater.py",
+            "backend/version_info.py",
             "ui/app.js",
             "ui/character.js",
             "ui/i18n.js",
             "ui/index.html",
             "ui/library.js",
+            "ui/library-cat.js",
+            "ui/cat-model.js",
+            "ui/cat-renderer.js",
+            "ui/cat-turntable.webp",
+            "ui/cat-cube.webp",
+            "ui/cat-preview-round.webp",
+            "ui/cat-preview-cube.webp",
             "ui/observatory.svg",
             "ui/pcat_logo.png",
             "ui/pcat.ico",
@@ -95,6 +102,8 @@ namespace PCatInstaller
             "ui/realm-4.png",
             "ui/realm-5.png",
             "ui/redesign.css",
+            "ui/sidebar-glass.css",
+            "ui/sidebar-glass.js",
             "ui/styles.css",
             "ui/valley.png",
             "ui/wardrobe.css",
@@ -111,10 +120,12 @@ namespace PCatInstaller
         private Button installBtn;
         private Button cancelBtn;
         private bool isInstalling = false;
+        private bool inPlaceUpdate = false;
+        private int waitForProcessId = 0;
 
         public SetupForm()
         {
-            Text = "PCatLauncher — Встановлення";
+            Text = "Astra Launcher — Встановлення";
             ClientSize = new Size(520, 405);
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
@@ -130,6 +141,36 @@ namespace PCatInstaller
             catch { }
 
             BuildUi();
+        }
+
+        public void PrepareInPlaceUpdate(string targetDir, int processId)
+        {
+            inPlaceUpdate = true;
+            waitForProcessId = processId;
+            Text = "Astra Launcher — Оновлення";
+            pathBox.Text = Path.GetFullPath(targetDir);
+            desktopChk.Checked = false;
+            startMenuChk.Checked = false;
+            launchChk.Checked = true;
+            statusLbl.Text = "Підготовка до оновлення Astra Launcher...";
+            Shown += (sender, eventArgs) => BeginInvoke((Action)(() => installBtn.PerformClick()));
+        }
+
+        private static string GetDefaultInstallDirectory()
+        {
+            string executableDir = Path.GetDirectoryName(Application.ExecutablePath);
+            string candidate = executableDir;
+            if (string.Equals(Path.GetFileName(candidate), "dist", StringComparison.OrdinalIgnoreCase))
+                candidate = Directory.GetParent(candidate) == null ? candidate : Directory.GetParent(candidate).FullName;
+
+            if (Directory.Exists(candidate) &&
+                File.Exists(Path.Combine(candidate, @"backend\app.py")) &&
+                File.Exists(Path.Combine(candidate, @".python\pythonw.exe")))
+                return candidate;
+
+            return Directory.Exists(@"D:\")
+                ? @"D:\PCatLauncher"
+                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PCatLauncher");
         }
 
         private void BuildUi()
@@ -161,7 +202,7 @@ namespace PCatInstaller
 
             headerPanel.Controls.Add(new Label
             {
-                Text = "PCatLauncher v1.0",
+                Text = "Astra Launcher v1.2.7",
                 Location = new Point(88, 14),
                 AutoSize = true,
                 Font = new Font("Segoe UI", 15f, FontStyle.Bold),
@@ -170,7 +211,7 @@ namespace PCatInstaller
 
             headerPanel.Controls.Add(new Label
             {
-                Text = "Офіційне завантаження Python.org + PyPI + інтерфейс PCatLauncher",
+                Text = "Офіційне завантаження Python.org + PyPI + інтерфейс Astra Launcher",
                 Location = new Point(90, 46),
                 Size = new Size(375, 28),
                 Font = new Font("Segoe UI", 8.5f),
@@ -185,9 +226,7 @@ namespace PCatInstaller
                 Font = new Font("Segoe UI", 9.5f, FontStyle.Bold)
             });
 
-            string defaultDir = Directory.Exists(@"D:\")
-                ? @"D:\PCatLauncher"
-                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PCatLauncher");
+            string defaultDir = GetDefaultInstallDirectory();
 
             pathBox = new TextBox
             {
@@ -215,7 +254,7 @@ namespace PCatInstaller
             {
                 using (var dlg = new FolderBrowserDialog())
                 {
-                    dlg.Description = "Оберіть папку для встановлення PCatLauncher";
+                    dlg.Description = "Оберіть папку для встановлення Astra Launcher";
                     if (Directory.Exists(pathBox.Text)) dlg.SelectedPath = pathBox.Text;
                     if (dlg.ShowDialog() == DialogResult.OK)
                     {
@@ -248,7 +287,7 @@ namespace PCatInstaller
 
             launchChk = new CheckBox
             {
-                Text = "Запустити PCatLauncher після встановлення",
+                Text = "Запустити Astra Launcher після встановлення",
                 Checked = true,
                 Location = new Point(22, 244),
                 AutoSize = true
@@ -309,7 +348,7 @@ namespace PCatInstaller
             string targetDir = (pathBox.Text ?? "").Trim();
             if (string.IsNullOrEmpty(targetDir))
             {
-                MessageBox.Show("Вкажи папку встановлення!", "PCatLauncher", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Вкажи папку встановлення!", "Astra Launcher", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
@@ -327,14 +366,14 @@ namespace PCatInstaller
             {
                 try
                 {
-                    DoInstall(targetDir, mkDesktop, mkStart, doLaunch);
+                    DoInstall(targetDir, mkDesktop, mkStart, doLaunch, inPlaceUpdate, waitForProcessId);
                     BeginInvoke((Action)(() =>
                     {
                         statusLbl.Text = "Встановлення завершено!";
                         progressBar.Value = 100;
                         if (!doLaunch)
                         {
-                            MessageBox.Show("PCatLauncher успішно встановлено!", "Готово", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                            MessageBox.Show("Astra Launcher успішно встановлено!", "Готово", MessageBoxButtons.OK, MessageBoxIcon.Information);
                         }
                         Close();
                     }));
@@ -370,7 +409,7 @@ namespace PCatInstaller
             ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12 | SecurityProtocolType.Tls11;
             using (var http = new HttpClient())
             {
-                http.DefaultRequestHeaders.Add("User-Agent", "PCatLauncher-Setup/1.0");
+                http.DefaultRequestHeaders.Add("User-Agent", "AstraLauncher-Setup/1.2.7");
                 using (var resp = http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead).GetAwaiter().GetResult())
                 {
                     resp.EnsureSuccessStatusCode();
@@ -416,8 +455,48 @@ namespace PCatInstaller
             }
         }
 
-        private void DoInstall(string targetDir, bool mkDesktop, bool mkStart, bool doLaunch)
+        private static bool HasRequiredPythonPackages(string exe, string workDir)
         {
+            try
+            {
+                var psi = new ProcessStartInfo
+                {
+                    FileName = exe,
+                    Arguments = "-c \"import webview, minecraft_launcher_lib, requests\"",
+                    WorkingDirectory = workDir,
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    WindowStyle = ProcessWindowStyle.Hidden
+                };
+                using (var process = Process.Start(psi))
+                {
+                    if (process == null || !process.WaitForExit(30000))
+                    {
+                        if (process != null) process.Kill();
+                        return false;
+                    }
+                    return process.ExitCode == 0;
+                }
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private void DoInstall(string targetDir, bool mkDesktop, bool mkStart, bool doLaunch, bool isUpdate, int waitPid)
+        {
+            string existingPython = Path.Combine(targetDir, @".python\python.exe");
+            string existingPythonw = Path.Combine(targetDir, @".python\pythonw.exe");
+            bool existingInstall = File.Exists(Path.Combine(targetDir, @"backend\app.py")) &&
+                File.Exists(existingPython) && File.Exists(existingPythonw);
+
+            if (isUpdate)
+            {
+                UpdateProgress("Очікування закриття Astra Launcher...", 2);
+                WaitForProcessExit(waitPid);
+            }
+
             Directory.CreateDirectory(targetDir);
             string pyDir = Path.Combine(targetDir, ".python");
             string cacheDir = Path.Combine(targetDir, ".cache");
@@ -428,7 +507,7 @@ namespace PCatInstaller
             Directory.CreateDirectory(Path.Combine(targetDir, "data", "runtime"));
             Directory.CreateDirectory(Path.Combine(targetDir, "data", "java"));
 
-            UpdateProgress("Запис інтерфейсу та скриптів PCatLauncher...", 10);
+            UpdateProgress("Запис інтерфейсу та скриптів Astra Launcher...", 10);
             var asm = Assembly.GetExecutingAssembly();
             foreach (string rel in EmbeddedFiles)
             {
@@ -446,6 +525,8 @@ namespace PCatInstaller
 
             string pyExe = Path.Combine(pyDir, "python.exe");
             string pywExe = Path.Combine(pyDir, "pythonw.exe");
+            if (isUpdate && (!File.Exists(pyExe) || !File.Exists(pywExe)))
+                throw new Exception("Не знайдено вбудований Python у папці встановлення.");
             if (!File.Exists(pyExe))
             {
                 UpdateProgress("Завантаження офіційного Python 3.12 з python.org...", 25);
@@ -487,16 +568,24 @@ namespace PCatInstaller
                 }
             }
 
-            UpdateProgress("Налаштування pip...", 58);
-            string getPip = Path.Combine(cacheDir, "get-pip.py");
-            DownloadFile(GetPipUrl, getPip);
-            RunPython(pyExe, "\"" + getPip + "\" --no-warn-script-location", targetDir, pipCache);
+            bool reuseInstalledPackages = existingInstall && HasRequiredPythonPackages(pyExe, targetDir);
+            if (!isUpdate && !reuseInstalledPackages)
+            {
+                UpdateProgress("Налаштування pip...", 58);
+                string getPip = Path.Combine(cacheDir, "get-pip.py");
+                DownloadFile(GetPipUrl, getPip);
+                RunPython(pyExe, "\"" + getPip + "\" --no-warn-script-location", targetDir, pipCache);
 
-            UpdateProgress("Встановлення setuptools і wheel...", 70);
-            RunPython(pyExe, "-m pip install --no-warn-script-location setuptools wheel", targetDir, pipCache);
+                UpdateProgress("Встановлення setuptools і wheel...", 70);
+                RunPython(pyExe, "-m pip install --no-warn-script-location setuptools wheel", targetDir, pipCache);
 
-            UpdateProgress("Встановлення pywebview, minecraft-launcher-lib та requests...", 82);
-            RunPython(pyExe, "-m pip install --no-warn-script-location --no-build-isolation pywebview minecraft-launcher-lib requests", targetDir, pipCache);
+                UpdateProgress("Встановлення pywebview, minecraft-launcher-lib та requests...", 82);
+                RunPython(pyExe, "-m pip install --no-warn-script-location --no-build-isolation pywebview minecraft-launcher-lib requests", targetDir, pipCache);
+            }
+            else if (!isUpdate)
+            {
+                UpdateProgress("Використовую вже встановлені пакети Python...", 88);
+            }
 
             try { Directory.Delete(cacheDir, true); } catch { }
 
@@ -506,18 +595,18 @@ namespace PCatInstaller
 
             if (mkDesktop)
             {
-                string lnk = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "PCatLauncher.lnk");
+                string lnk = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Astra Launcher.lnk");
                 CreateShortcut(lnk, pywExe, "\"" + appPy + "\"", targetDir, ico);
             }
             if (mkStart)
             {
-                string sm = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "PCatLauncher.lnk");
+                string sm = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Astra Launcher.lnk");
                 CreateShortcut(sm, pywExe, "\"" + appPy + "\"", targetDir, ico);
             }
 
             if (doLaunch)
             {
-                UpdateProgress("Запуск PCatLauncher...", 99);
+                UpdateProgress("Запуск Astra Launcher...", 99);
                 Process.Start(new ProcessStartInfo
                 {
                     FileName = pywExe,
@@ -528,6 +617,33 @@ namespace PCatInstaller
             }
         }
 
+        private static void WaitForProcessExit(int processId)
+        {
+            if (processId <= 0) throw new Exception("Не вдалося визначити процес Astra Launcher.");
+            try
+            {
+                using (Process process = Process.GetProcessById(processId))
+                {
+                    if (!process.WaitForExit(120000))
+                        throw new Exception("Astra Launcher не закрився вчасно. Спробуй оновити ще раз.");
+                }
+            }
+            catch (ArgumentException)
+            {
+                // The launcher already exited before the installer started waiting.
+            }
+        }
+
+        private static string GetArgument(string[] args, string name)
+        {
+            for (int index = 0; index + 1 < args.Length; index++)
+            {
+                if (string.Equals(args[index], name, StringComparison.OrdinalIgnoreCase))
+                    return args[index + 1];
+            }
+            return "";
+        }
+
         private static void CreateShortcut(string lnkPath, string target, string args, string workDir, string iconPath)
         {
             var link = (IShellLinkW)new ShellLink();
@@ -535,17 +651,34 @@ namespace PCatInstaller
             link.SetArguments(args);
             link.SetWorkingDirectory(workDir);
             link.SetIconLocation(iconPath, 0);
-            link.SetDescription("PCatLauncher - Minecraft Launcher");
+            link.SetDescription("Astra Launcher");
             var file = (IPersistFile)link;
             file.Save(lnkPath, false);
         }
 
         [STAThread]
-        public static void Main()
+        public static void Main(string[] args)
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new SetupForm());
+            var form = new SetupForm();
+            string updateDir = GetArgument(args, "--pcat-update-dir");
+            if (!string.IsNullOrWhiteSpace(updateDir))
+            {
+                int processId;
+                if (!int.TryParse(GetArgument(args, "--pcat-wait-pid"), out processId))
+                {
+                    MessageBox.Show("Не вдалося підготувати оновлення Astra Launcher.", "Astra Launcher", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
+                try { form.PrepareInPlaceUpdate(updateDir, processId); }
+                catch (Exception error)
+                {
+                    MessageBox.Show("Не вдалося підготувати оновлення:\n" + error.Message, "Astra Launcher", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
+            }
+            Application.Run(form);
         }
     }
 }

@@ -1,0 +1,179 @@
+/* One moving optical layer. The original buttons still handle navigation. */
+.nav-list.glass-ready {
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+}
+
+.glass-ready > .nav-item {
+  touch-action: none;
+  border-radius: 999px;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 140ms ease, color 120ms ease;
+}
+
+.glass-ready > .nav-item:active,
+.glass-ready > .nav-item.active,
+.glass-ready.is-held > .nav-item {
+  transform: none;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.glass-ready > .nav-item::before,
+.glass-ready > .nav-item.active::after {
+  display: none;
+}
+
+.glass-ready > .nav-item:not(.active):hover {
+  background-color: #c699ff12;
+}
+
+.glass-ready.is-held,
+.glass-ready.is-held > .nav-item,
+.glass-ready.is-held > .nav-item:hover {
+  cursor: grabbing;
+  background-color: transparent;
+}
+
+/* Text passes behind the lens while sliding. Raise the selected button at rest. */
+.glass-ready:not(.is-held) > .nav-item.active {
+  z-index: 2;
+  color: white;
+  text-shadow: 0 1px 4px #220a48ac;
+}
+
+.glass-ready > .nav-item .nav-icon {
+  flex: none;
+  transition: transform 200ms var(--ease), filter 180ms ease;
+}
+
+.glass-ready > .nav-item.active .nav-icon svg,
+.glass-ready > .nav-item.is-target .nav-icon svg {
+  color: #fff5ff;
+}
+
+.glass-ready:not(.is-held) > .nav-item.active .nav-icon {
+  filter: drop-shadow(0 0 5px #e6bcff9c);
+  transform: scale(1.06);
+}
+
+.glass-ready.is-held > .nav-item:not(.is-target) {
+  color: #c7b6dc;
+}
+
+.glass-ready.is-held > .nav-item.is-target {
+  color: white;
+}
+
+.nav-glass {
+  --light: 25%;
+  --haze: 5px;
+  position: absolute;
+  pointer-events: none;
+  top: 0;
+  left: 0;
+  width: 100%;
+  z-index: 1;
+  border-radius: 999px;
+  transform-origin: center;
+  background:
+    radial-gradient(ellipse 43% 58% at var(--light) -15%, #fff9ff94, transparent 85%),
+    radial-gradient(ellipse 46% 96% at calc(95% - var(--light)) 127%, #ffb6ff5e, transparent 82%),
+    linear-gradient(107deg, #9860ff82, #974af54f 35%, #7742cc38 70%, #c5aaf649);
+  box-shadow:
+    0 6px 15px -6px #070016bd,
+    0 0 22px -6px #9a41ff77,
+    inset 0 1.5px 3px #fbdeff47,
+    inset 1px 0 6px #c690ff61,
+    inset -1px -1.5px 3px #f8caff80,
+    inset 0 -5px 17px -4px #bd72ff82;
+  backdrop-filter: blur(var(--haze)) saturate(165%);
+  transition: box-shadow 170ms ease;
+}
+
+.nav-glass.refractive {
+  backdrop-filter: blur(var(--haze)) saturate(165%) url("#sidebar-refraction");
+}
+
+/* The narrow rim and its reflected light are composited over the blurred backdrop. */
+.nav-glass::before,
+.nav-glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.nav-glass::before {
+  padding: 1.15px;
+  background:
+    radial-gradient(ellipse 24% 61% at var(--light) 0%, #fff, transparent),
+    radial-gradient(ellipse 24% 42% at calc(100% - var(--light)) 100%, #ffe4ff, transparent),
+    linear-gradient(147deg, #fffaff, #d09eff51 21%, #e7d3ff22 47%, #c290ff44 70%, #fff0fffd);
+  -webkit-mask: linear-gradient(black,black) content-box, linear-gradient(black,black);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+.nav-glass::after {
+  inset: 2px;
+  background:
+    radial-gradient(ellipse 7% 75% at -1% 35%, #fffaffc9, transparent 77%),
+    radial-gradient(ellipse 6% 72% at 101% 67%, #ebe0ffb3, transparent 75%),
+    linear-gradient(172deg, #ece4ff65 -42%, transparent 46%);
+  box-shadow: inset .5px 1px 1px #fbe8ff0c, inset -.6px -1px 1px #fbe8ff1f;
+}
+
+.nav-glass svg {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  width: 17px;
+  height: 17px;
+  color: #f4dfff;
+  filter: drop-shadow(0 0 5px #eeaeff);
+  transform: translateY(-50%);
+  transition: transform 240ms var(--ease), opacity 110ms;
+}
+
+.is-held .nav-glass {
+  --haze: .78px;
+  box-shadow:
+    0 9px 20px -5px #060117c9,
+    0 0 26px -4px #ae64ff99,
+    inset 0 1px 3px #fff8ff80,
+    inset 1px 0 7px #dfbfff66,
+    inset -2px -1px 4px #f7d9ff76,
+    inset 0 -6px 16px -4px #c47aff5c;
+}
+
+.is-held .nav-glass svg {
+  transform: translateY(-50%) rotate(26deg) scale(1.12);
+}
+
+.glass-ready:has(.nav-item.active .nav-badge:not(.hidden)) .nav-glass svg {
+  opacity: 0;
+}
+
+@container (max-width: 204px) {
+  .nav-glass svg { right: 10px; width: 14px; height: 14px; }
+}
+@container (min-width: 120px) and (max-width: 194px) {
+  .glass-ready > .nav-item { gap: 10px; padding-inline: 10px; font-size: 13px; }
+}
+@container (max-width: 173px) {
+  .nav-glass svg { display: none; }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .nav-glass, .nav-glass.refractive { background: #593486; backdrop-filter: none; }
+  .glass-ready > .nav-item.is-target { z-index: 2; }
+}
+
+@media (forced-colors: active) {
+  .nav-glass { background: transparent; border: 2px solid Highlight; box-shadow: none; }
+  .nav-glass, .nav-glass.refractive { backdrop-filter: none; }
+  .nav-glass::before, .nav-glass::after, .nav-glass svg { display: none; }
+}

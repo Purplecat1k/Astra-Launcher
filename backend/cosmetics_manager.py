@@ -60,7 +60,7 @@ def _default_skin_presets():
 
 def _headers(token):
     return {"Authorization": f"Bearer {token}", "Accept": "application/json",
-            "User-Agent": "PCatLauncher"}
+            "User-Agent": "AstraLauncher/1.2.7"}
 
 
 def _texture(url):

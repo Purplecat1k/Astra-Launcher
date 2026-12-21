@@ -18,10 +18,6 @@ const state = {
   libraryFilterLoader: "all",
   librarySearch: "",
   lightboxTarget: null,
-  friendsState: { my_code: "", display_name: "", friends: [], messages: {} },
-  activeChatCode: "",
-  javaFriends: null,
-  aiPlan: null,
 };
 
 const launches = new Set();
@@ -65,7 +61,11 @@ function showToast(message, type = "info") {
   while (box.childElementCount>=3) box.firstChild.remove();
   const el = document.createElement("div");
   el.className = `toast ${type}`;
-  el.textContent = message;
+  el.innerHTML = Library.glyph(type === "error" ? "alert" : type === "success" ? "check" : "bell",18);
+  const text = document.createElement("span");
+  text.textContent = message;
+  el.append(text);
+  Shell.notify(message,type);
   box.appendChild(el);
   setTimeout(() => {
     el.style.opacity = "0";
@@ -79,13 +79,14 @@ window.addEventListener("unhandledrejection",e=>{
 });
 
 function switchPage(pageId, targetInstance = "") {
+  Shell.closePopup();
   if (pageId !== "wardrobe") Wardrobe.leave();
-  if (pageId !== "friends" && state.activeChatCode && document.getElementById("page-friends").classList.contains("active")) api().set_active_chat("");
   document.querySelector(".main-view").scrollTop=0;
   document.querySelectorAll(".page").forEach((p) => p.classList.remove("active"));
   const catalog = pageId === "discover" || pageId === "curseforge";
   const target = document.getElementById(`page-${catalog ? "discover" : pageId}`);
   if (target) target.classList.add("active");
+  Library.showMemory();
 
   document.querySelectorAll(".nav-item").forEach((n) => {
     const selected = n.dataset.page === (pageId === "instance" ? "library" : pageId);
@@ -103,12 +104,6 @@ function switchPage(pageId, targetInstance = "") {
     runCatalogSearch();
   } else if (pageId === "media") {
     loadGlobalMedia();
-  } else if (pageId === "friends") {
-    refreshJavaFriends();
-    api().set_active_chat(state.activeChatCode || "").then((st) => {
-      state.friendsState = st;
-      renderFriends();
-    });
   } else if (pageId === "wardrobe") {
     Wardrobe.open();
   }
@@ -138,6 +133,7 @@ window.__onBackendEvent = (event, payload) => {
     txt.textContent=current.message || t("loading_txt");
     pct.textContent=percent+"%";
     fill.style.width=percent+"%";
+    Shell.progress();
     if (!tasks.size) hideProgress=setTimeout(()=>card.classList.add("hidden"),900);
   } else if (event === "toast") {
     showToast(payload.message, payload.type || "info");
@@ -146,7 +142,6 @@ window.__onBackendEvent = (event, payload) => {
     renderAccounts();
     renderLibraryHeaderWidgets();
     Wardrobe.accountChanged();
-    syncJavaFriendAccount();
     if (demoLaunchAfterLogin && state.accounts.active_id) {
       demoLaunchAfterLogin = false;
       setTimeout(() => window.playDemo(), 200);
@@ -221,15 +216,6 @@ window.__onBackendEvent = (event, payload) => {
       box.textContent = (box.textContent + payload.line + "\n").split("\n").slice(-401).join("\n");
       box.scrollTop = box.scrollHeight;
     }
-  } else if (event === "friends_updated") {
-    state.friendsState = payload;
-    renderFriends();
-  } else if (event === "ai_status") {
-    const row = document.getElementById("aiStatusRow");
-    const txt = document.getElementById("aiStatusText");
-    row.classList.remove("hidden");
-    txt.textContent = payload.message || "";
-    row.classList.toggle("hidden", !payload.loading);
   }
 };
 
@@ -241,6 +227,8 @@ async function refreshSystemStats() {
 }
 
 function renderSystemStats() {
+  Library.showMemory();
+  for (const id of ["setDefaultRam","cfgInstRam"]) Shell.meter(document.getElementById(id));
   const s = state.systemStats || {};
   const sizeTxt = formatSizeMB(s.data_size_mb || 0);
   document.getElementById("sidebarStorageVal").textContent = sizeTxt;
@@ -284,7 +272,12 @@ function renderInstances() {
   Library.hero();
   Library.collection();
   const current = state.instances.find(item => item.id === state.currentInstanceId);
-  if (current) Library.detail(current);
+  if (current) {
+    Library.detail(current);
+    document.getElementById("instDetailName").title = current.name;
+    document.getElementById("instDetailName").textContent = current.name;
+    updateInstanceRunningButtons();
+  }
 }
 
 function renderAccounts() {
@@ -348,6 +341,7 @@ function renderJavaList() {
     .map(
       (j) => `
       <div class="content-row">
+        <span class="file-symbol">${Library.glyph("cup",18)}</span>
         <div>
           <div class="content-name">Java ${j.major} <span class="badge">${esc(j.version)}</span></div>
           <div class="content-size">${esc(j.path)}</div>
@@ -365,6 +359,7 @@ async function openInstanceDetail(id) {
   state.instanceWorlds = [];
 
   Library.detail(inst);
+  document.getElementById("instDetailName").title = inst.name;
   document.getElementById("instDetailName").textContent = inst.name;
   document.getElementById("instDetailBadges").innerHTML = `
     <span class="badge">${esc(inst.mc_version)}</span>
@@ -374,6 +369,7 @@ async function openInstanceDetail(id) {
 
   document.getElementById("cfgInstName").value = inst.name;
   document.getElementById("cfgInstRam").value = inst.ram_mb || 4096;
+  Shell.meter(document.getElementById("cfgInstRam"));
   document.getElementById("cfgInstRamVal").textContent = `${inst.ram_mb || 4096} ${t("unit_mb")}`;
   document.getElementById("cfgInstJvm").value = inst.jvm_args || "";
 
@@ -395,15 +391,26 @@ async function openInstanceDetail(id) {
   consoleEl.textContent = logs.length ? logs.join("\n") + "\n" : t("console_empty");
 }
 
+const busyTools = new Set();
 function updateInstanceRunningButtons() {
   const inst = state.instances.find((i) => i.id === state.currentInstanceId);
   const running = !!(inst && inst.running);
   const starting=launches.has(state.currentInstanceId) || !!inst?.starting;
   document.getElementById("btnInstLaunch").disabled=starting;
-  document.getElementById("btnInstLaunch").textContent=t(starting?"start_pending":"btn_play_lg");
+  document.getElementById("btnInstLaunch").innerHTML =
+    (starting ? '<span class="spinner" aria-hidden="true"></span>' : Library.glyph("play")) + esc(t(starting ? "start_pending" : "btn_play_lg"));
   document.getElementById("btnDeleteInstance").disabled=running || starting;
   document.getElementById("btnInstLaunch").classList.toggle("hidden", running);
   document.getElementById("btnInstStop").classList.toggle("hidden", !running);
+  const fpsButton = document.getElementById("btnInstFpsProfile");
+  const updateButton = document.getElementById("btnInstUpdateSafe");
+  const boosted = !!inst?.fps_profile?.enabled;
+  const vanilla = inst?.loader === "vanilla";
+  fpsButton.classList.toggle("is-enabled", boosted);
+  document.getElementById("fpsToolLabel").textContent = t(boosted ? "btn_fps_restore" : "btn_fps_profile");
+  document.getElementById("fpsToolHint").textContent = t(vanilla ? "fps_vanilla" : boosted ? "fps_active" : "fps_summary");
+  fpsButton.disabled = !inst || running || starting || vanilla || busyTools.has(fpsButton);
+  updateButton.disabled = !inst || running || starting || busyTools.has(updateButton);
 }
 
 function switchInstanceTab(tab) {
@@ -461,8 +468,8 @@ function renderFilteredContentList() {
   const items = state.currentContentItems.filter((f) =>
     !q || (f.display_name || "").toLowerCase().includes(q)
   );
-  document.getElementById("contentCountLabel").textContent =
-    `${items.length} / ${state.currentContentItems.length} (${state.currentContentKind}/)`;
+  document.getElementById("contentCountLabel").textContent = `${items.length} / ${state.currentContentItems.length}`;
+  const symbol = {mods:"mods",resourcepacks:"box",shaderpacks:"sun"}[state.currentContentKind];
   const list = document.getElementById("contentList");
   if (!items.length) {
     list.innerHTML = `<div class="panel-card muted">${esc(state.currentContentItems.length ? t("content_no_match") : t("content_empty"))}</div>`;
@@ -472,16 +479,17 @@ function renderFilteredContentList() {
     .map(
       (f) => `
       <div class="content-row ${f.enabled ? "" : "disabled"}">
-        <div>
-          <div class="content-name">${esc(f.display_name)}</div>
-          <div class="content-size">${f.size_kb} KB • ${esc(f.enabled ? t("enabled") : t("disabled"))}</div>
+        <span class="file-symbol">${Library.glyph(symbol,18)}</span>
+        <div class="file-meta">
+          <div class="content-name" title="${esc(f.display_name)}">${esc(f.display_name)}</div>
+          <div class="content-size">${f.size_kb >= 1024 ? formatSizeMB(Number((f.size_kb / 1024).toFixed(1))) : esc(f.size_kb)+" "+t("unit_kb")} <span class="file-state">${esc(f.enabled ? t("enabled") : t("disabled"))}</span></div>
         </div>
         <div class="content-controls">
           <label class="switch" title="${esc(t("toggle_file"))}">
-            <input type="checkbox" ${f.enabled ? "checked" : ""} onchange="toggleContent(${handlerArg(f.filename)})" />
+            <input type="checkbox" aria-label="${esc(t("toggle_file")+" · "+f.display_name)}" ${f.enabled ? "checked" : ""} onchange="toggleContent(${handlerArg(f.filename)})" />
             <span class="slider"></span>
           </label>
-          <button class="btn btn-danger btn-sm" aria-label="${esc(t("btn_delete"))}" onclick="deleteContent(${handlerArg(f.filename)})">✕</button>
+          <button class="square mini-action delete-file" title="${esc(t("btn_delete"))}" aria-label="${esc(t("btn_delete")+" · "+f.display_name)}" onclick="deleteContent(${handlerArg(f.filename)})">${Library.glyph("trash",16)}</button>
         </div>
       </div>`
     )
@@ -537,13 +545,13 @@ function renderShotsInto(containerId, shots) {
   el.innerHTML = shots
     .map(
       (s, i) => `
-      <div class="shot-card" style="animation-delay:${i * 0.03}s" onclick="openLightbox(${handlerArg(s.instance_id)},${handlerArg(s.filename)},${handlerArg(s.url)},${handlerArg(s.instance_name)})">
+      <button type="button" class="shot-card" onclick="openLightbox(${handlerArg(s.instance_id)},${handlerArg(s.filename)},${handlerArg(s.url)},${handlerArg(s.instance_name)})">
         <img class="shot-thumb" src="${esc(s.url)}" alt="${esc(s.filename)}" loading="lazy" />
         <div class="shot-meta">
           <div class="shot-name">${esc(s.filename)}</div>
-          <div class="shot-sub">${esc(s.instance_name)} • ${s.size_kb} КБ</div>
+          <div class="shot-sub">${esc(s.instance_name)} • ${s.size_kb} ${t("unit_kb")}</div>
         </div>
-      </div>`
+      </button>`
     )
     .join("");
 }
@@ -582,7 +590,7 @@ window.backupWorldZip = async (iid, folder) => {
       state.systemStats = res.stats;
       renderSystemStats();
     }
-    showToast(`Бекап світу «${folder}» збережено!`, "success");
+    showToast(t("world_saved").replace("{name}",folder), "success");
   } catch (e) {
     showToast(String(e), "error");
   }
@@ -604,7 +612,7 @@ window.deleteContent = async (filename) => {
   await editContent("delete_content",filename);
 };
 
-window.launchInst = async (id) => {
+async function startInstanceNow(id) {
   if (launches.has(id)) return;
   launches.add(id);
   renderInstances();
@@ -616,7 +624,9 @@ window.launchInst = async (id) => {
     updateInstanceRunningButtons();
     showToast(String(e),"error");
   }
-};
+}
+
+window.launchInst = (id) => showSmartLaunchPrompt(id);
 
 window.stopInst = async (id) => {
   await api().stop_instance(id);
@@ -674,7 +684,6 @@ window.selectAccount = async (id) => {
   renderAccounts();
   renderLibraryHeaderWidgets();
   Wardrobe.accountChanged();
-  syncJavaFriendAccount();
 };
 
 window.deleteAccount = async (id) => {
@@ -683,7 +692,6 @@ window.deleteAccount = async (id) => {
   renderAccounts();
   renderLibraryHeaderWidgets();
   Wardrobe.accountChanged();
-  syncJavaFriendAccount();
 };
 
 /* Create Instance Modal */
@@ -819,11 +827,11 @@ function catalogCard(h, filters, index) {
     <div class="mod-card-head">
       <img class="mod-icon" loading="${index < 6 ? "eager" : "lazy"}" referrerpolicy="no-referrer" alt="" />
       <div>
-        <div class="mod-title">${esc(h.title)}</div>
+        <div class="mod-title" title="${esc(h.title)}">${esc(h.title)}</div>
         <div class="mod-author">${esc(t("by_author"))} ${esc(h.author)}</div>
       </div>
     </div>
-    <div class="mod-desc">${esc(h.description || "")}</div>
+    <div class="mod-desc" title="${esc(h.description || "")}">${esc(h.description || "")}</div>
     <div class="mod-tags">${tags.map(tag => `<span class="mod-tag">${esc(tag)}</span>`).join("")}</div>
     <div class="mod-foot">
       <span class="mod-downloads">${Library.glyph("import",15)} ${dl}</span>
@@ -946,11 +954,12 @@ window.addEventListener("pywebviewready", async () => {
   const boot = await api().get_bootstrap_data();
   state.settings = boot.settings || {};
   Library.restore(state.settings);
+  window.restoreCatModel?.(state.settings.cat_model);
+  window.restoreCatsReturned?.(state.settings.cats_returned);
   state.accounts = boot.accounts || { active_id: null, accounts: [] };
   state.instances = boot.instances || [];
   state.javas = boot.javas || [];
   state.systemStats = boot.system_stats || state.systemStats;
-  state.friendsState = boot.friends || state.friendsState;
 
   const langSel = document.getElementById("setLanguage");
   window.applyTranslations(state.settings.language);
@@ -962,20 +971,14 @@ window.addEventListener("pywebviewready", async () => {
   document.getElementById("setDefaultRam").value = state.settings.default_ram_mb || 4096;
   document.getElementById("setRamVal").textContent = `${state.settings.default_ram_mb || 4096} ${t("unit_mb")}`;
   document.getElementById("setDefaultJvm").value = state.settings.default_jvm_args || "";
-  document.getElementById("setOllamaModel").value = state.settings.ollama_model || "";
   document.getElementById("setShowSnapshots").checked = !!state.settings.show_snapshots;
   document.getElementById("setCloseOnLaunch").checked = !!state.settings.close_on_launch;
   document.getElementById("setDataDir").textContent = boot.data_dir || "";
+  renderSystemStats();
 
-  refreshAiModelStatus();
   renderInstances();
   renderAccounts();
   renderJavaList();
-  renderFriends();
-  syncJavaFriendAccount();
-  setInterval(() => {
-    if (!document.hidden && Date.now() >= javaFriendsNextPoll) refreshJavaFriends({silent: true});
-  }, 5000);
   Wardrobe.header();
   Wardrobe.prefetch();
   refreshDiscoverTargetSelect();
@@ -991,7 +994,6 @@ function refreshAllTranslatedViews() {
   renderAccounts();
   renderJavaList();
   renderDiscoverChips();
-  renderFriends();
   Wardrobe.translate();
   if (document.getElementById("page-discover").classList.contains("active")) {
     runCatalogSearch();
@@ -1009,6 +1011,13 @@ document.getElementById("sidebarAccountBtn").onclick = () => switchPage("account
 
 document.getElementById("btnOpenCreateModal").onclick = openCreateModal;
 document.getElementById("btnImportMrpack").onclick = importMrpackFromDisk;
+document.getElementById("btnImportFolder").onclick = async (event) => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  try { await api().import_instance_directory_dialog(); }
+  catch (error) { showToast(String(error?.message || error), "error"); }
+  finally { button.disabled = false; }
+};
 document.getElementById("btnRefreshInstances").onclick = async event => {
   const btn = event.currentTarget;
   btn.disabled = true;
@@ -1081,6 +1090,88 @@ document.getElementById("btnResetInstanceIcon").onclick = async () => {
   }
 };
 document.getElementById("btnInstLaunch").onclick = () => launchInst(state.currentInstanceId);
+const smartCheckDialog = document.getElementById("smartCheckDialog");
+let pendingSmartLaunchId = null;
+let smartRequest = 0;
+smartCheckDialog.addEventListener("cancel", () => { smartRequest++; pendingSmartLaunchId = null; });
+function showSmartLaunchPrompt(instanceId) {
+  smartRequest++;
+  if (!instanceId) return;
+  pendingSmartLaunchId = instanceId;
+  document.getElementById("smartCheckPrompt").classList.remove("hidden");
+  document.getElementById("smartCheckList").classList.add("hidden");
+  document.getElementById("smartCheckPromptActions").classList.remove("hidden");
+  document.getElementById("smartCheckResultActions").classList.add("hidden");
+  document.getElementById("btnContinueSmartLaunch").classList.add("hidden");
+  document.getElementById("smartCheckSummary").textContent = "";
+  if (!smartCheckDialog.open) smartCheckDialog.showModal();
+}
+
+async function runSmartCheck(instanceId, launchAfterCheck = false) {
+  if (!instanceId) return;
+  const request = ++smartRequest;
+  pendingSmartLaunchId = launchAfterCheck ? instanceId : null;
+  const list = document.getElementById("smartCheckList");
+  const summary = document.getElementById("smartCheckSummary");
+  list.innerHTML = `<div class="smart-check-loading">${esc(t("smart_check_running"))}</div>`;
+  document.getElementById("smartCheckPrompt").classList.add("hidden");
+  list.classList.remove("hidden");
+  document.getElementById("smartCheckPromptActions").classList.add("hidden");
+  document.getElementById("smartCheckResultActions").classList.remove("hidden");
+  const proceed = document.getElementById("btnContinueSmartLaunch");
+  proceed.classList.toggle("hidden", !launchAfterCheck);
+  proceed.disabled = true;
+  summary.textContent = t("smart_check_running");
+  if (!smartCheckDialog.open) smartCheckDialog.showModal();
+  try {
+    const report = await api().check_instance_readiness(instanceId);
+    if (request !== smartRequest || !smartCheckDialog.open) return;
+    const warningCount = report.checks.filter((check) => check.status !== "ok").length;
+    summary.textContent = warningCount ? t("smart_check_summary_warn").replace("{count}", warningCount) : t("smart_check_summary_ok");
+    const details = {
+      profile: (check) => t("smart_check_profile_detail").replace("{version}", check.version || "?").replace("{loader}", check.loader || "?"),
+      game_files: (check) => t(check.status === "ok" ? "smart_check_files_ok" : "smart_check_files_missing"),
+      java: (check) => t(check.status === "ok" ? "smart_check_java_ok" : check.custom ? "smart_check_java_custom_missing" : "smart_check_java_missing").replaceAll("{required}", check.required).replaceAll("{found}", check.found || "—"),
+      memory: (check) => t(check.status === "ok" ? "smart_check_memory_ok" : "smart_check_memory_warn").replace("{allocated}", check.allocated).replace("{available}", check.available || "—"),
+      mods: (check) => {
+        let message = t(check.empty ? "smart_check_mods_empty" : "smart_check_mods_ok").replace("{count}", check.count);
+        if (check.disabled) message += " " + t("smart_check_mods_disabled").replace("{count}", check.disabled);
+        return message;
+      },
+      account: (check) => t(check.status === "ok" ? "smart_check_account_ok" : "smart_check_account_missing").replace("{name}", check.username || "")
+    };
+    list.innerHTML = report.checks.map((check) => `
+      <article class="smart-check-row ${check.status === "ok" ? "is-ok" : "is-warning"}">
+        <span class="smart-check-mark" aria-hidden="true">${check.status === "ok" ? "✓" : "!"}</span>
+        <div><strong>${esc(t("smart_check_" + check.id))}</strong><p>${esc(details[check.id]?.(check) || "")}</p></div>
+        <span class="smart-check-state">${esc(t(check.status === "ok" ? "smart_check_ok" : "smart_check_attention"))}</span>
+      </article>`).join("");
+  } catch (error) {
+    if (request !== smartRequest || !smartCheckDialog.open) return;
+    summary.textContent = t("smart_check_failed");
+    list.innerHTML = `<div class="smart-check-loading">${esc(String(error?.message || error))}</div>`;
+  } finally {
+    if (request === smartRequest) proceed.disabled = false;
+  }
+}
+document.getElementById("btnSmartCheck").onclick = () => runSmartCheck(state.currentInstanceId, false);
+document.getElementById("btnSmartPromptCheck").onclick = () => runSmartCheck(pendingSmartLaunchId, true);
+document.getElementById("btnSmartPromptSkip").onclick = () => {
+  const id = pendingSmartLaunchId;
+  pendingSmartLaunchId = null;
+  smartCheckDialog.close();
+  startInstanceNow(id);
+};
+const closeSmartCheck = () => { smartRequest++; pendingSmartLaunchId = null; smartCheckDialog.close(); };
+document.getElementById("btnSmartPromptCancel").onclick = closeSmartCheck;
+document.getElementById("btnCloseSmartCheck").onclick = closeSmartCheck;
+document.getElementById("btnDoneSmartCheck").onclick = closeSmartCheck;
+document.getElementById("btnContinueSmartLaunch").onclick = () => {
+  const id = pendingSmartLaunchId;
+  pendingSmartLaunchId = null;
+  smartCheckDialog.close();
+  startInstanceNow(id);
+};
 document.getElementById("btnInstStop").onclick = () => stopInst(state.currentInstanceId);
 document.getElementById("btnInstClone").onclick = async () => {
   state.instances = await api().clone_instance(state.currentInstanceId);
@@ -1092,6 +1183,29 @@ document.querySelectorAll("#instTabs .tab-btn").forEach((b) => {
   b.onclick = () => switchInstanceTab(b.dataset.tab);
 });
 document.getElementById("instContentSearch").oninput = renderFilteredContentList;
+document.getElementById("btnInstFpsProfile").onclick = async () => {
+  const inst = state.instances.find(item => item.id === state.currentInstanceId);
+  if (!inst) return;
+  const key = inst.fps_profile?.enabled ? "confirm_fps_restore" : "confirm_fps_profile";
+  if (!confirm(t(key))) return;
+  const button = document.getElementById("btnInstFpsProfile");
+  busyTools.add(button);
+  button.disabled = true;
+  try { await api().toggle_fps_profile(inst.id); }
+  catch (error) { showToast(String(error?.message || error), "error"); }
+  finally { busyTools.delete(button); updateInstanceRunningButtons(); }
+};
+document.getElementById("btnInstUpdateSafe").onclick = async () => {
+  const inst = state.instances.find(item => item.id === state.currentInstanceId);
+  if (!inst || !confirm(t("confirm_safe_update"))) return;
+  const button = document.getElementById("btnInstUpdateSafe");
+  busyTools.add(button);
+  button.disabled = true;
+  try { await api().update_instance_from_mrpack_dialog(inst.id); }
+  catch (error) { showToast(String(error?.message || error), "error"); }
+  finally { busyTools.delete(button); updateInstanceRunningButtons(); }
+};
+
 document.getElementById("btnEnableAllContent").onclick = async () => {
   await editContent("set_all_content_enabled",true);
 };
@@ -1167,7 +1281,7 @@ document.getElementById("btnDeleteLightboxShot").onclick = async () => {
   if (!confirm(`${t('confirm_delete')} «${state.lightboxTarget.filename}»?`)) return;
   await api().delete_screenshot(state.lightboxTarget.iid, state.lightboxTarget.filename);
   closeLightbox();
-  showToast("Скріншот видалено.", "info");
+  showToast(t("screenshot_deleted"), "info");
   if (document.getElementById("page-media").classList.contains("active")) loadGlobalMedia();
   if (document.getElementById("page-instance").classList.contains("active")) loadInstanceScreenshots();
 };
@@ -1259,11 +1373,62 @@ document.getElementById("btnCancelMsaModal").onclick = cancelMsaModal;
 document.getElementById("setDefaultRam").oninput = (e) => {
   document.getElementById("setRamVal").textContent = `${e.target.value} ${t("unit_mb")}`;
 };
+const launcherUpdateStatus = document.getElementById("launcherUpdateStatus");
+window.addEventListener("pywebviewready", async () => {
+  try {
+    const version = await api().get_launcher_version();
+    if (version) document.getElementById("launcherCurrentVersion").textContent = `v${version}`;
+  } catch (_) {}
+});
+document.getElementById("btnCheckLauncherUpdate").onclick = async () => {
+  const checkButton = document.getElementById("btnCheckLauncherUpdate");
+  const installButton = document.getElementById("btnInstallLauncherUpdate");
+  checkButton.disabled = true;
+  installButton.classList.add("hidden");
+  launcherUpdateStatus.textContent = t("updater_checking");
+  try {
+    const result = await api().check_launcher_updates();
+    const latest = result.latest_version || result.current_version || "";
+    if (result.status === "up_to_date") {
+      launcherUpdateStatus.textContent = t("updater_current").replace("{version}", latest);
+    } else if (result.status === "available") {
+      launcherUpdateStatus.textContent = t("updater_available").replace("{version}", latest);
+      if (result.installable) installButton.classList.remove("hidden");
+      else launcherUpdateStatus.textContent += ` ${t("updater_asset_missing")}`;
+    } else if (result.status === "asset_missing") {
+      launcherUpdateStatus.textContent = t("updater_asset_missing");
+    } else if (result.status === "checksum_missing") {
+      launcherUpdateStatus.textContent = t("updater_checksum_missing");
+    } else if (result.status === "no_release") {
+      launcherUpdateStatus.textContent = t("updater_no_release");
+    } else {
+      launcherUpdateStatus.textContent = t("updater_network_error");
+    }
+  } catch {
+    launcherUpdateStatus.textContent = t("updater_network_error");
+  } finally {
+    checkButton.disabled = false;
+  }
+};
+document.getElementById("btnInstallLauncherUpdate").onclick = async () => {
+  const installButton = document.getElementById("btnInstallLauncherUpdate");
+  const checkButton = document.getElementById("btnCheckLauncherUpdate");
+  installButton.disabled = true;
+  checkButton.disabled = true;
+  launcherUpdateStatus.textContent = t("updater_installing");
+  try {
+    await api().install_launcher_update();
+    launcherUpdateStatus.textContent = t("updater_install_start");
+  } catch (error) {
+    launcherUpdateStatus.textContent = `${t("updater_install_error")} ${String(error?.message || error)}`;
+    installButton.disabled = false;
+    checkButton.disabled = false;
+  }
+};
 document.getElementById("btnSaveGlobalSettings").onclick = async () => {
   state.settings = await api().save_settings({
     default_ram_mb: Number(document.getElementById("setDefaultRam").value),
     default_jvm_args: document.getElementById("setDefaultJvm").value,
-    ollama_model: document.getElementById("setOllamaModel").value.trim(),
     show_snapshots: document.getElementById("setShowSnapshots").checked,
     close_on_launch: document.getElementById("setCloseOnLaunch").checked,
     language: document.getElementById("setLanguage").value || window.PCAT_DEFAULT_LANGUAGE,
@@ -1271,7 +1436,6 @@ document.getElementById("btnSaveGlobalSettings").onclick = async () => {
   if (window.applyTranslations) {
     window.applyTranslations(state.settings.language);
   }
-  refreshAiModelStatus();
   refreshAllTranslatedViews();
   state.mcVersions = [];
   showToast(window.t ? window.t("saved_settings", "Налаштування збережено!") : "Налаштування збережено!", "success");
@@ -1281,7 +1445,6 @@ document.getElementById("setLanguage").onchange = async (e) => {
   const lang = e.target.value || window.PCAT_DEFAULT_LANGUAGE;
   if (window.applyTranslations) window.applyTranslations(lang);
   refreshAllTranslatedViews();
-  refreshAiModelStatus();
   state.settings = await api().save_settings({ language: lang });
   showToast(window.t ? window.t("saved_settings") : "Saved!", "success");
 };
@@ -1293,206 +1456,6 @@ document.getElementById("btnRescanJava").onclick = async () => {
 document.querySelectorAll("[data-dl-java]").forEach((btn) => {
   btn.onclick = () => api().download_java(Number(btn.dataset.dlJava));
 });
-
-/* AI Modpack Builder */
-function renderAiPlan() {
-  const plan = state.aiPlan;
-  const card = document.getElementById("aiResultCard");
-  if (!plan) {
-    card.classList.add("hidden");
-    document.getElementById("aiMissingNotice").classList.add("hidden");
-    return;
-  }
-  card.classList.remove("hidden");
-  document.getElementById("aiPackNameInput").value = plan.pack_name || "PCat AI Pack";
-  document.getElementById("aiPackSummary").textContent = plan.summary || "";
-  updateAiInstallButton();
-  document.getElementById("aiPackBadges").innerHTML = `
-    <span class="badge">${esc(plan.mc_version)}</span>
-    <span class="${loaderBadgeClass(plan.loader)}">${esc((plan.loader || "forge").toUpperCase())}</span>
-    <span class="badge">${(plan.mods || []).length} ${esc(t("ai_mods_matched"))}</span>
-    <span class="badge ${plan.used_model ? "badge-green" : ""}">${esc(t(plan.used_model ? "ai_source_model" : "ai_source_rules"))}</span>
-  `;
-  const missing = Array.isArray(plan.missing) ? plan.missing.filter(value => typeof value === "string") : [];
-  document.getElementById("aiMissingNotice").classList.toggle("hidden", !missing.length);
-  document.getElementById("aiMissingMods").textContent = missing.join(", ");
-
-  const list = document.getElementById("aiModsList");
-  if (!(plan.mods || []).length) {
-    list.innerHTML = `<div class="muted">${esc(t("ai_no_matches"))}</div>`;
-    return;
-  }
-  list.innerHTML = plan.mods
-    .map(
-      (m, idx) => `
-      <div class="content-row">
-        <div style="display:flex;align-items:center;gap:12px;min-width:0;">
-          <img class="mod-icon" style="width:40px;height:40px;" src="${esc(m.icon_url || DEFAULT_AVATAR)}" onerror="this.onerror=null;this.src='${DEFAULT_AVATAR}'" />
-          <div style="min-width:0;">
-            <div class="content-name">${esc(m.title)} <span class="badge">${esc(m.role || t("ai_mod_label"))}</span></div>
-            <div class="content-size">${esc(m.description || "")}</div>
-          </div>
-        </div>
-        <div class="content-controls">
-          <label class="switch">
-            <input type="checkbox" ${m.checked !== false ? "checked" : ""} onchange="toggleAiMod(${idx}, this.checked)" />
-            <span class="slider"></span>
-          </label>
-        </div>
-      </div>`
-    )
-    .join("");
-}
-
-window.toggleAiMod = (idx, val) => {
-  if (state.aiPlan && state.aiPlan.mods && state.aiPlan.mods[idx]) {
-    state.aiPlan.mods[idx].checked = val;
-    updateAiInstallButton();
-  }
-};
-
-let aiBusy = false;
-let aiModelStatusRequest = 0;
-
-function updateAiInstallButton() {
-  const selected = (state.aiPlan?.mods || []).some(mod => mod.checked !== false);
-  document.getElementById("btnAiInstallPack").disabled = aiBusy || !selected;
-}
-
-async function refreshAiModelStatus() {
-  const badge = document.getElementById("aiModelStatus");
-  if (!badge) return;
-  const request = ++aiModelStatusRequest;
-  badge.classList.remove("is-ready");
-  badge.textContent = t("ai_model_checking");
-  try {
-    const status = await api().ai_model_status();
-    if (request !== aiModelStatusRequest) return;
-    const ready = status?.available === true;
-    badge.textContent = t(ready ? "ai_model_ready" : "ai_model_missing");
-    badge.classList.toggle("is-ready", ready);
-  } catch (_) {
-    if (request !== aiModelStatusRequest) return;
-    badge.textContent = t("ai_model_missing");
-  }
-}
-
-function addAiMessage(role, message, instanceId) {
-  const log = document.getElementById("aiChatLog");
-  document.getElementById("aiEmptyState")?.remove();
-  const bubble = document.createElement("div");
-  bubble.className = "ai-bubble " + role;
-  const label = document.createElement("span");
-  label.textContent = message;
-  bubble.appendChild(label);
-  if (instanceId) {
-    const open = document.createElement("button");
-    open.type = "button";
-    open.className = "btn btn-secondary btn-sm";
-    open.textContent = t("ai_open_pack");
-    open.onclick = () => openInstanceDetail(instanceId);
-    bubble.appendChild(open);
-  }
-  log.appendChild(bubble);
-  if (log.children.length > 50) log.firstElementChild.remove();
-  log.scrollTop = log.scrollHeight;
-}
-
-function setAiBusy(busy) {
-  aiBusy = busy;
-  document.getElementById("btnAiCurate").disabled = busy;
-  document.getElementById("btnAiCancelPack").disabled = busy;
-  updateAiInstallButton();
-  document.getElementById("aiStatusText").textContent = busy ? t("ai_thinking") : "";
-  document.getElementById("aiStatusRow").classList.toggle("hidden", !busy);
-}
-
-document.getElementById("btnAiCurate").onclick = async () => {
-  const input = document.getElementById("aiPromptInput");
-  const message = input.value.trim();
-  if (!message || aiBusy) return;
-  input.value = "";
-  addAiMessage("user", message);
-  setAiBusy(true);
-  try {
-    const result = await api().ai_chat_message(message,
-      document.getElementById("aiMcSelect").value,
-      document.getElementById("aiLoaderSelect").value);
-    if (Object.hasOwn(result, "plan")) {
-      const oldPlan = state.aiPlan;
-      const selections = new Map((oldPlan?.mods || []).map(mod => [
-        `${mod.project_id || ""}|${mod.version_id || ""}`, mod.checked !== false,
-      ]));
-      const editedName = result.review ? document.getElementById("aiPackNameInput").value.trim() : "";
-      state.aiPlan = result.plan;
-      if (result.review && state.aiPlan) {
-        for (const mod of state.aiPlan.mods || []) {
-          const key = `${mod.project_id || ""}|${mod.version_id || ""}`;
-          if (selections.has(key)) mod.checked = selections.get(key);
-        }
-        if (editedName) state.aiPlan.pack_name = editedName;
-      }
-      renderAiPlan();
-    }
-    addAiMessage("assistant", result.reply);
-  } catch (error) {
-    input.value = message;
-    addAiMessage("assistant", String(error?.message || error));
-  } finally {
-    setAiBusy(false);
-    input.focus();
-  }
-};
-
-document.getElementById("btnAiOpenSettings").onclick = () => switchPage("settings");
-
-document.getElementById("aiPromptInput").onkeydown = event => {
-  if (event.key === "Enter" && !event.isComposing) {
-    event.preventDefault();
-    document.getElementById("btnAiCurate").click();
-  }
-};
-
-document.getElementById("btnAiCancelPack").onclick = async () => {
-  if (aiBusy || !state.aiPlan) return;
-  setAiBusy(true);
-  try {
-    await api().ai_discard_plan();
-    state.aiPlan = null;
-    renderAiPlan();
-  } catch (error) {
-    showToast(String(error?.message || error), "error");
-  } finally {
-    setAiBusy(false);
-    document.getElementById("aiPromptInput").focus();
-  }
-};
-
-document.getElementById("btnAiInstallPack").onclick = async () => {
-  if (aiBusy || !state.aiPlan) return;
-  const { pack_name, mc_version, loader, mods } = state.aiPlan;
-  const chosen = mods.filter(mod => mod.checked !== false);
-  if (!chosen.length) {
-    showToast(t("ai_pick_mod"), "error");
-    return;
-  }
-  const name = document.getElementById("aiPackNameInput").value.trim() || pack_name;
-  setAiBusy(true);
-  try {
-    const instance = await api().ai_install_modpack(name, mc_version, loader, chosen);
-    state.aiPlan = null;
-    renderInstances();
-    renderAiPlan();
-    const skipped = instance.skipped_mods || [];
-    const message = t("ai_pack_added") + " " + instance.name
-      + (skipped.length ? ". " + t("ai_pack_skipped") + " " + skipped.join(", ") : "");
-    addAiMessage("assistant", message, instance.id);
-  } catch (error) {
-    addAiMessage("assistant", String(error?.message || error));
-  } finally {
-    setAiBusy(false);
-  }
-};
 
 const crashDialog = document.getElementById("modCrashDialog");
 const crashMessage = document.getElementById("modCrashMessage");
@@ -1561,363 +1524,4 @@ undoRepairButton.onclick = async () => {
   } finally {
     setRepairBusy(false);
   }
-};
-
-/* Friends & Chat */
-function renderFriends() {
-  const fs = state.friendsState || { my_code: "", friends: [], messages: {} };
-  document.getElementById("myJavaFriendName").textContent = currentJavaAccount()?.username || "—";
-  document.getElementById("legacyFriendsSection").classList.toggle("hidden", !fs.friends.length);
-  renderJavaFriends();
-
-
-  const listEl = document.getElementById("friendsList");
-  if (!listEl || !(fs.friends || []).length) {
-    listEl.replaceChildren();
-  } else {
-    listEl.innerHTML = fs.friends
-      .map(
-        (f, index) => `
-        <div class="friend-item ${state.activeChatCode === f.code ? "active" : ""}" onclick="selectFriendChat(${handlerArg(f.code)})">
-          <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-            <span class="friend-dot ${f.online ? "online" : ""}"></span>
-            <div style="min-width:0;">
-              <div class="content-name">${esc(legacyFriendName(f, index))} ${f.unread ? `<span class="badge">${f.unread}</span>` : ""}</div>
-              <div class="content-size">${esc(f.status_text)}</div>
-            </div>
-          </div>
-          <button class="btn btn-danger btn-sm" onclick="event.stopPropagation();deleteFriendItem(${handlerArg(f.code)})">✕</button>
-        </div>`
-      )
-      .join("");
-  }
-
-  renderActiveChat();
-}
-
-function renderActiveChat() {
-  const fs = state.friendsState || { my_code: "", friends: [], messages: {} };
-  const friend = (fs.friends || []).find((f) => f.code === state.activeChatCode);
-  const shareWrap = document.getElementById("chatShareWrap");
-  const msgInput = document.getElementById("chatMessageInput");
-  const sendBtn = document.getElementById("btnSendChat");
-  const msgBox = document.getElementById("chatMessages");
-  const shouldScroll = msgBox.dataset.code!==state.activeChatCode || msgBox.scrollHeight-msgBox.scrollTop-msgBox.clientHeight<32;
-  msgBox.dataset.code=state.activeChatCode;
-
-  if (!friend) {
-    document.getElementById("chatPeerName").textContent = t("pick_friend");
-    document.getElementById("chatPeerStatus").textContent = t("pick_friend_sub");
-    shareWrap.classList.add("hidden");
-    msgInput.disabled = true;
-    sendBtn.disabled = true;
-    msgBox.innerHTML = `<div class="muted chat-empty"><img src="pcat_logo.png" alt=""/>${esc(t("chat_hint"))}</div>`;
-    return;
-  }
-
-  document.getElementById("chatPeerName").textContent = legacyFriendName(friend, fs.friends.indexOf(friend));
-  document.getElementById("chatPeerStatus").textContent = friend.online ? `🟢 ${t("online")}: ${friend.status_text}` : `⚫ ${t("offline")}`;
-  msgInput.disabled = false;
-  sendBtn.disabled = false;
-
-  const instSel = document.getElementById("chatShareInstSelect");
-  if (state.instances.length) {
-    shareWrap.classList.remove("hidden");
-    const prev = instSel.value;
-    instSel.innerHTML = state.instances
-      .map((i) => `<option value="${esc(i.id)}">${esc(i.name)} (${esc(i.mc_version)})</option>`)
-      .join("");
-    if (prev && state.instances.some((i) => i.id === prev)) instSel.value = prev;
-  } else {
-    shareWrap.classList.add("hidden");
-  }
-
-  const msgs = (fs.messages && fs.messages[friend.code]) || [];
-  if (!msgs.length) {
-    msgBox.innerHTML = `<div class="muted" style="margin:auto;">Напиши перше повідомлення другу ${esc(legacyFriendName(friend, fs.friends.indexOf(friend)))}!</div>`;
-    return;
-  }
-
-  msgBox.innerHTML = msgs
-    .map((m, idx) => {
-      const mine = m.from_code === fs.my_code;
-      const dt = m.ts ? new Date(m.ts * 1000).toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit" }) : "";
-      let extra = "";
-      if (m.kind === "modpack_share" && m.payload) {
-        const p = m.payload;
-        extra = `
-          <div class="chat-pack-card">
-            <div>
-              <div class="content-name">${esc(p.name)}</div>
-              <div class="content-size">${esc(p.mc_version)} • ${esc((p.loader || "").toUpperCase())} • ${(p.project_ids || []).length} модів</div>
-            </div>
-            <button class="btn btn-primary btn-sm" onclick="installPackFromChat(${handlerArg(friend.code)}, ${idx})">⬇ Встановити</button>
-          </div>`;
-      }
-      return `
-        <div class="chat-bubble ${mine ? "mine" : "theirs"}">
-          <div>${esc(m.text)}</div>
-          ${extra}
-          <div class="chat-meta">${esc(visibleChatName(m.sender_name))} • ${dt}</div>
-        </div>`;
-    })
-    .join("");
-  if (shouldScroll) msgBox.scrollTop = msgBox.scrollHeight;
-}
-
-window.selectFriendChat = async (code) => {
-  if (state.activeChatCode!==code) document.getElementById("chatMessageInput").value="";
-  state.activeChatCode = code;
-  state.friendsState = await api().set_active_chat(code);
-  renderFriends();
-};
-
-window.deleteFriendItem = async (code) => {
-  if (!confirm(t("confirm_delete")+"?")) return;
-  if (state.activeChatCode === code) state.activeChatCode = "";
-  state.friendsState = await api().remove_friend(code);
-  renderFriends();
-};
-
-window.installPackFromChat = async (friendCode, msgIndex) => {
-  const msgs = (state.friendsState.messages && state.friendsState.messages[friendCode]) || [];
-  const msg = msgs[msgIndex];
-  if (msg && msg.payload) {
-    await api().install_shared_modpack(msg.payload);
-  }
-};
-
-function visibleChatName(name) {
-  const value = String(name || "").trim();
-  return value && !/^PCAT-/i.test(value) ? value : "";
-}
-
-function legacyFriendName(friend, index) {
-  return visibleChatName(friend.name) || t("fr_previous_contact") + " " + (index + 1);
-}
-
-let javaFriendsBusy = false;
-let javaFriendsError = "";
-let javaFriendsSyncError = "";
-let javaFriendsOwner = null;
-let javaFriendsRevision = 0;
-let javaFriendsRead = null;
-let javaFriendsNextPoll = 0;
-let javaFriendsRetryAt = 0;
-
-function updateJavaFriendsBadge(snapshot) {
-  const pending = snapshot?.incoming.length || 0;
-  const unread = (state.friendsState?.friends || []).reduce((count, item) => count + (item.unread || 0), 0);
-  const total = pending + unread;
-  const badge = document.getElementById("friendsUnreadBadge");
-  badge.textContent = total > 99 ? "99+" : String(total);
-  badge.title = pending ? t("fr_java_incoming") + ": " + pending : "";
-  badge.classList.toggle("hidden", !total);
-}
-
-function currentJavaAccount() {
-  const account = state.accounts.accounts.find(item => item.id === state.accounts.active_id);
-  return account?.demo_only ? null : account;
-}
-
-function renderJavaFriends() {
-  const account = currentJavaAccount();
-  const selectedAccount = state.accounts.accounts.find(item => item.id === state.accounts.active_id);
-  const demoOnly = Boolean(selectedAccount?.demo_only);
-  const list = document.getElementById("javaFriendsList");
-  const status = document.getElementById("javaFriendsStatus");
-  document.getElementById("btnAddFriend").disabled = !account || javaFriendsBusy;
-  document.getElementById("addFriendNameInput").disabled = !account || javaFriendsBusy;
-  list.replaceChildren();
-  const snapshot = state.javaFriends?.account_id === account?.id ? state.javaFriends : null;
-  document.getElementById("myJavaFriendName").textContent = selectedAccount?.username || "—";
-  updateJavaFriendsBadge(snapshot);
-  status.textContent = demoOnly ? t("fr_java_demo_profile_required") : !account ? t("fr_java_signin") :
-    javaFriendsBusy ? t("loading_txt") : javaFriendsError || javaFriendsSyncError ||
-    (snapshot && !snapshot.friends.length && !snapshot.incoming.length && !snapshot.outgoing.length ? t("fr_java_empty") : "");
-  if (!account || !snapshot) return;
-
-  for (const [items, label, actions] of [
-    [snapshot.incoming, "fr_java_incoming", [["fr_java_accept", true], ["fr_java_decline", false]]],
-    [snapshot.outgoing, "fr_java_outgoing", [["btn_cancel", false]]],
-    [snapshot.friends, "fr_java_friends", [["fr_java_remove", false]]],
-  ]) {
-    if (!items.length) continue;
-    const heading = document.createElement("h3");
-    heading.textContent = t(label);
-    list.append(heading);
-    for (const item of items) {
-      const row = document.createElement("div");
-      row.className = "friend-item";
-      const name = document.createElement("strong");
-      name.className = "content-name";
-      name.textContent = item.name;
-      const controls = document.createElement("div");
-      controls.className = "inline-form";
-      for (const [labelKey, accept] of actions) {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "btn btn-secondary btn-sm";
-        button.textContent = t(labelKey);
-        button.disabled = javaFriendsBusy;
-        button.onclick = () => {
-          if (labelKey === "fr_java_remove" && !confirm(t("fr_java_confirm_remove") + " " + item.name + "?")) return;
-          runJavaFriendAction(accountId => api().update_java_friend(item.id, accept, accountId));
-        };
-        controls.append(button);
-      }
-      row.append(name, controls);
-      list.append(row);
-    }
-  }
-}
-
-function applyJavaFriendsSnapshot(snapshot) {
-  if (snapshot.account_id !== currentJavaAccount()?.id || snapshot.not_modified) return;
-  const previous = state.javaFriends?.account_id === snapshot.account_id ? state.javaFriends : null;
-  const previousIds = new Set((previous?.incoming || []).map(item => item.id));
-  const arrivals = snapshot.incoming.filter(item => !previousIds.has(item.id));
-  state.javaFriends = snapshot;
-  if (arrivals.length) {
-    const names = arrivals.slice(0, 3).map(item => item.name).join(", ");
-    showToast(t("fr_java_new_request") + " " + names + (arrivals.length > 3 ? "…" : ""), "info");
-  }
-}
-
-function syncJavaFriendAccount() {
-  const id = currentJavaAccount()?.id || null;
-  if (id === javaFriendsOwner) return;
-  javaFriendsOwner = id;
-  javaFriendsRevision++;
-  javaFriendsBusy = false;
-  javaFriendsRead = null;
-  javaFriendsError = "";
-  javaFriendsSyncError = "";
-  javaFriendsNextPoll = 0;
-  javaFriendsRetryAt = 0;
-  state.javaFriends = null;
-  renderJavaFriends();
-  if (id) refreshJavaFriends({silent: true});
-}
-
-function updateJavaFriendPollTime(snapshot) {
-  const now = Date.now();
-  const visible = document.getElementById("page-friends").classList.contains("active");
-  const retry = Number(snapshot.retry_after) || 0;
-  javaFriendsRetryAt = retry > 0 ? now + retry * 1000 : 0;
-  javaFriendsNextPoll = Math.max(now + (visible ? 15000 : 30000), javaFriendsRetryAt);
-}
-
-async function runJavaFriendAction(action) {
-  const account = currentJavaAccount();
-  if (!account || javaFriendsBusy) return false;
-  const revision = ++javaFriendsRevision;
-  javaFriendsBusy = true;
-  javaFriendsError = "";
-  javaFriendsSyncError = "";
-  renderJavaFriends();
-  try {
-    const snapshot = await action(account.id);
-    if (revision !== javaFriendsRevision || snapshot.account_id !== currentJavaAccount()?.id) return false;
-    javaFriendsSyncError = "";
-    applyJavaFriendsSnapshot(snapshot);
-    updateJavaFriendPollTime(snapshot);
-    return true;
-  } catch (error) {
-    if (revision === javaFriendsRevision) javaFriendsError = String(error?.message || error);
-    return false;
-  } finally {
-    if (revision === javaFriendsRevision) {
-      javaFriendsBusy = false;
-      renderJavaFriends();
-    }
-  }
-}
-
-async function refreshJavaFriends({silent = false} = {}) {
-  const account = currentJavaAccount();
-  if (!account || javaFriendsBusy || Date.now() < javaFriendsRetryAt) return false;
-  if (javaFriendsRead?.revision === javaFriendsRevision) return javaFriendsRead.promise;
-  const revision = javaFriendsRevision;
-  const etag = state.javaFriends?.account_id === account.id ? state.javaFriends.etag : null;
-  const read = {revision};
-  javaFriendsRead = read;
-  read.promise = (async () => {
-    try {
-      const snapshot = await api().get_java_friends(etag || null, account.id);
-      if (revision !== javaFriendsRevision || snapshot.account_id !== currentJavaAccount()?.id) return false;
-      updateJavaFriendPollTime(snapshot);
-      const previousSyncError = javaFriendsSyncError;
-      if (snapshot.error) {
-        javaFriendsSyncError = snapshot.error;
-      } else {
-        javaFriendsSyncError = "";
-        if (!silent) javaFriendsError = "";
-        applyJavaFriendsSnapshot(snapshot);
-      }
-      if (!snapshot.not_modified || !silent || previousSyncError !== javaFriendsSyncError) renderJavaFriends();
-      return !snapshot.error;
-    } catch (error) {
-      if (revision === javaFriendsRevision) {
-        javaFriendsNextPoll = Date.now() + 60000;
-        javaFriendsSyncError = String(error?.message || error);
-        renderJavaFriends();
-      }
-      return false;
-    } finally {
-      if (javaFriendsRead === read) javaFriendsRead = null;
-    }
-  })();
-  return read.promise;
-}
-
-window.addEventListener("focus", () => {
-  if (Date.now() >= javaFriendsNextPoll) refreshJavaFriends({silent: true});
-});
-
-document.getElementById("btnPollFriends").onclick = async () => {
-  await refreshJavaFriends();
-  if (!state.friendsState?.friends?.length) return;
-  try {
-    state.friendsState = await api().poll_friends_now();
-    renderFriends();
-  } catch (error) {
-    showToast(String(error?.message || error), "error");
-  }
-};
-
-document.getElementById("javaFriendForm").onsubmit = async event => {
-  event.preventDefault();
-  const input = document.getElementById("addFriendNameInput");
-  const nickname = input.value.trim();
-  if (!nickname) return;
-  if (await runJavaFriendAction(accountId => api().add_friend(nickname, accountId))) {
-    input.value = "";
-    showToast(t("fr_java_sent"), "success");
-  }
-};
-
-document.getElementById("btnSendChat").onclick = async () => {
-  const input = document.getElementById("chatMessageInput");
-  const text = input.value.trim();
-  if (!text || !state.activeChatCode) return;
-  const peer=state.activeChatCode;
-  input.value = "";
-  try {
-    state.friendsState = await api().send_friend_message(peer, text);
-    renderFriends();
-  } catch (e) {
-    if (state.activeChatCode===peer && !input.value) input.value=text;
-    showToast(String(e), "error");
-  }
-};
-
-document.getElementById("chatMessageInput").onkeydown = (e) => {
-  if (e.key === "Enter") document.getElementById("btnSendChat").click();
-};
-
-document.getElementById("btnSharePackToFriend").onclick = async () => {
-  const iid = document.getElementById("chatShareInstSelect").value;
-  if (!iid || !state.activeChatCode) return;
-  await api().share_instance_with_friend(state.activeChatCode, iid);
 };

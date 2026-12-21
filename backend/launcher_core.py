@@ -37,6 +37,8 @@ CREATE_NO_WINDOW = 0x08000000
 DEMO_INSTANCE_ID = ".pcat-demo"
 
 _VERSION_CACHE: dict[str, tuple[float, object]] = {}
+_EXTENDED_MANIFEST_URL = "https://skyrising.github.io/mc-versions/version_manifest.json"
+_EXTENDED_VERSION_URLS: dict[str, str] = {}
 _RUNNING_PROCS: dict[str, subprocess.Popen] = {}
 _INSTANCE_LOGS: dict[str, deque] = {}
 _WORLD_SIZE_CACHE: dict[str, tuple[float, float]] = {}
@@ -153,17 +155,50 @@ def _cached(key: str, ttl: float, fn: Callable[[], object]):
 
 def get_minecraft_versions(include_snapshots: bool = False) -> list[dict]:
     def fetch():
-        vlist = mll.utils.get_version_list()
-        return [
-            {
-                "id": v["id"],
-                "type": v["type"],
-                "releaseTime": v["releaseTime"].isoformat() if hasattr(v["releaseTime"], "isoformat") else str(v["releaseTime"]),
-            }
-            for v in vlist
-        ]
+        by_id: dict[str, dict] = {}
+        ordered_ids: list[str] = []
 
-    all_vers = _cached("mc_versions", 300, fetch)
+        try:
+            vlist = mll.utils.get_version_list()
+            for v in vlist:
+                vid = str(v["id"])
+                rt = v["releaseTime"].isoformat() if hasattr(v["releaseTime"], "isoformat") else str(v["releaseTime"])
+                by_id[vid] = {"id": vid, "type": str(v["type"]), "releaseTime": rt}
+                ordered_ids.append(vid)
+        except Exception:
+            pass
+
+        try:
+            resp = requests.get(_EXTENDED_MANIFEST_URL, timeout=12)
+            resp.raise_for_status()
+            ext_list = resp.json().get("versions") or []
+            for v in ext_list:
+                if not isinstance(v, dict):
+                    continue
+                vid = str(v.get("id") or "").strip()
+                vtype = str(v.get("type") or "").strip()
+                vurl = str(v.get("url") or "").strip()
+                if not vid or vtype in {"alpha_server", "classic_server"}:
+                    continue
+                if vurl.startswith("https://skyrising.github.io/"):
+                    _EXTENDED_VERSION_URLS[vid] = vurl
+                if vid not in by_id:
+                    norm_type = "experiment" if vtype in {"pending", "unobfuscated"} else vtype
+                    by_id[vid] = {
+                        "id": vid,
+                        "type": norm_type,
+                        "releaseTime": str(v.get("releaseTime") or v.get("time") or ""),
+                    }
+                    ordered_ids.append(vid)
+        except Exception:
+            if not by_id:
+                raise
+
+        merged = [by_id[vid] for vid in ordered_ids]
+        merged.sort(key=lambda item: item.get("releaseTime") or "", reverse=True)
+        return merged
+
+    all_vers = _cached("mc_versions_all", 300, fetch)
     if include_snapshots:
         return all_vers
     return [v for v in all_vers if v["type"] == "release"]
@@ -189,9 +224,11 @@ def get_loader_versions(loader: str, mc_version: str) -> list[str]:
     def fetch():
         if loader == "neoforge":
             # Support both classic 1.x (e.g. 21.4.x -> 1.21.4) and year-based 26.x (26.1.x -> 26.1)
-            mll_list = mll.mod_loader.get_mod_loader("neoforge").get_loader_versions(mc_version, False)
-            if mll_list:
-                return mll_list
+            mll_nf = mll.mod_loader.get_mod_loader("neoforge")
+            if mll_nf.is_minecraft_version_supported(mc_version):
+                mll_list = mll_nf.get_loader_versions(mc_version, False)
+                if mll_list:
+                    return mll_list
             all_nf = _neoforge_all_versions()
             matched = []
             for v in all_nf:
@@ -201,6 +238,8 @@ def get_loader_versions(loader: str, mc_version: str) -> list[str]:
             return matched
 
         ml = mll.mod_loader.get_mod_loader(loader)
+        if not ml.is_minecraft_version_supported(mc_version):
+            return []
         vers = ml.get_loader_versions(mc_version, False)
         if loader == "forge" and len(vers) > 1:
             vers = list(reversed(vers))
@@ -318,6 +357,74 @@ def get_instance(instance_id: str) -> dict:
     return _read_instance(_instance_dir(instance_id))
 
 
+def check_instance_readiness(instance_id: str) -> dict:
+    """Run a read-only, offline pre-launch check. This never installs or repairs files."""
+    meta = get_instance(instance_id)
+    mc_version = str(meta.get("mc_version") or "")
+    loader = str(meta.get("loader") or "vanilla").lower()
+    checks = []
+
+    checks.append({"id": "profile", "status": "ok", "version": mc_version,
+                   "loader": loader if loader in {"vanilla", "fabric", "forge", "neoforge", "quilt"} else "unknown"})
+
+    installed = bool(meta.get("launch_version") and _runtime_install_files_present(meta))
+    checks.append({"id": "game_files", "status": "ok" if installed else "warning"})
+
+    required_java = java_manager.required_java_major(mc_version)
+    custom_java = str(meta.get("java_path") or "").strip()
+    java_items = java_manager.scan_java_installations()
+    if custom_java:
+        java_item = next((item for item in java_items if os.path.normcase(item.get("path", "")) == os.path.normcase(custom_java)), None)
+    else:
+        compatible = [item for item in java_items if int(item.get("major") or 0) >= required_java]
+        java_item = min(compatible, key=lambda item: int(item.get("major") or 0)) if compatible else None
+    checks.append({"id": "java", "status": "ok" if java_item else "warning",
+                   "required": required_java, "found": int(java_item.get("major") or 0) if java_item else 0,
+                   "custom": bool(custom_java)})
+
+    ram_mb = int(meta.get("ram_mb") or get_settings().get("default_ram_mb", 4096))
+    available_mb = 0
+    try:
+        import ctypes
+        class _MemoryStatus(ctypes.Structure):
+            _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong),
+                        ("ullTotalPhys", ctypes.c_ulonglong), ("ullAvailPhys", ctypes.c_ulonglong),
+                        ("ullTotalPageFile", ctypes.c_ulonglong), ("ullAvailPageFile", ctypes.c_ulonglong),
+                        ("ullTotalVirtual", ctypes.c_ulonglong), ("ullAvailVirtual", ctypes.c_ulonglong),
+                        ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
+        status = _MemoryStatus()
+        status.dwLength = ctypes.sizeof(_MemoryStatus)
+        if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+            available_mb = int(status.ullAvailPhys // (1024 * 1024))
+    except Exception:
+        pass
+    memory_status = "ok" if not available_mb or ram_mb <= max(1024, available_mb - 512) else "warning"
+    checks.append({"id": "memory", "status": memory_status, "allocated": ram_mb, "available": available_mb})
+
+    mods_dir = _content_dir(instance_id, "mods")
+    jar_files = []
+    if mods_dir.is_dir():
+        jar_files = [f for f in mods_dir.iterdir() if f.is_file() and f.name.lower().endswith(".jar")]
+    unreadable = sum(1 for path in jar_files if path.stat().st_size == 0)
+    disabled = 0
+    if mods_dir.is_dir():
+        disabled = sum(1 for f in mods_dir.iterdir() if f.is_file() and f.name.lower().endswith(".jar.disabled"))
+    checks.append({"id": "mods", "status": "warning" if unreadable else "ok",
+                   "count": len(jar_files), "disabled": disabled, "empty": unreadable})
+
+    account_data = auth_manager.list_accounts()
+    active = next((item for item in account_data.get("accounts", []) if item.get("id") == account_data.get("active_id")), None)
+    demo_only = bool(meta.get("demo_only"))
+    if demo_only:
+        account_ok = bool(active and active.get("type") in {"microsoft", "microsoft_demo"})
+    else:
+        account_ok = bool(active and active.get("type") == "microsoft" and not active.get("demo_only"))
+    checks.append({"id": "account", "status": "ok" if account_ok else "warning",
+                   "demo": demo_only, "signed_in": bool(active), "username": str(active.get("username") or "") if active else ""})
+
+    return {"instance_id": instance_id, "instance_name": str(meta.get("name") or instance_id), "checks": checks}
+
+
 @serialized
 def create_instance(
     name: str,
@@ -336,6 +443,12 @@ def create_instance(
         safe_child(RUNTIME_DIR, loader_version)
     if loader.lower() == "vanilla":
         loader_version = ""
+    else:
+        supported = get_loader_versions(loader.lower(), mc_version)
+        if not supported:
+            raise ValueError(f"Завантажувач {loader} не підтримує Minecraft {mc_version}. Обери Vanilla або іншу версію.")
+        if loader_version and loader_version not in supported:
+            raise ValueError(f"Версія завантажувача {loader_version} не підтримує Minecraft {mc_version}.")
     clean_name = name.strip() or f"Minecraft {mc_version}"
     base_slug = slugify(clean_name)
     slug = base_slug
@@ -727,6 +840,59 @@ def ensure_demo_instance() -> dict:
     return get_instance(DEMO_INSTANCE_ID)
 
 
+def _normalize_version_manifest_dict(data: dict) -> bool:
+    """Ensure version JSON has either minecraftArguments or arguments.game for minecraft_launcher_lib."""
+    if not isinstance(data, dict) or "minecraftArguments" in data:
+        return False
+    args = data.get("arguments")
+    if not isinstance(args, dict):
+        data["arguments"] = {"game": []}
+        return True
+    if "game" not in args:
+        args["game"] = []
+        return True
+    return False
+
+
+def _ensure_extended_version_json(mc_version: str) -> None:
+    """Download the version JSON from the extended archive if it is not in Mojang's manifest."""
+    ver_dir = safe_child(RUNTIME_DIR / "versions", mc_version)
+    json_path = safe_child(ver_dir, f"{mc_version}.json")
+    if json_path.is_file():
+        try:
+            existing = json.loads(json_path.read_text(encoding="utf-8"))
+            if _normalize_version_manifest_dict(existing):
+                with staged_file(json_path) as tmp:
+                    tmp.write_text(json.dumps(existing, indent=2, ensure_ascii=False), encoding="utf-8")
+        except (OSError, ValueError):
+            pass
+        return
+    if mc_version not in _EXTENDED_VERSION_URLS:
+        try:
+            get_minecraft_versions(include_snapshots=True)
+        except Exception:
+            return
+    url = _EXTENDED_VERSION_URLS.get(mc_version)
+    if not url or not url.startswith("https://skyrising.github.io/"):
+        return
+    try:
+        # Only fetch if not present in Mojang's official manifest
+        mojang_ids = {str(v["id"]) for v in mll.utils.get_version_list()}
+        if mc_version in mojang_ids:
+            return
+    except Exception:
+        pass
+    resp = requests.get(url, timeout=15)
+    resp.raise_for_status()
+    data = resp.json()
+    if not isinstance(data, dict) or not data.get("id"):
+        raise ValueError(f"Некоректний маніфест версії {mc_version}.")
+    _normalize_version_manifest_dict(data)
+    ver_dir.mkdir(parents=True, exist_ok=True)
+    with staged_file(json_path) as tmp:
+        tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
 def _install_runtime(meta, emit_progress):
     mc_version = meta["mc_version"]
     safe_child(RUNTIME_DIR, mc_version)
@@ -739,6 +905,7 @@ def _install_runtime(meta, emit_progress):
 
     java_exe = _ensure_java_for_version(mc_version, custom_java, emit_progress)
     cb = _make_mll_callback(emit_progress)
+    _ensure_extended_version_json(mc_version)
 
     if loader == "vanilla":
         emit_progress(f"Перевірка/встановлення Minecraft {mc_version}...", 10)
@@ -820,16 +987,17 @@ def _start_game(instance_id, emit_progress, emit_log, on_exit):
         "executablePath": java_exe,
         "jvmArguments": jvm_args,
         "gameDirectory": str(mc_dir),
-        "launcherName": "PCatLauncher",
+        "launcherName": "AstraLauncher",
         "launcherVersion": "1.0.0",
         "demo": demo_mode,
     }
 
+    _ensure_extended_version_json(meta["mc_version"])
     cmd = mll.command.get_minecraft_command(meta["launch_version"], str(RUNTIME_DIR), options)
 
     _INSTANCE_LOGS[instance_id] = deque(maxlen=400)
-    emit_log(instance_id, f"[PCatLauncher] Запуск {meta['name']} ({meta['launch_version']}) під {creds['username']}...")
-    emit_log(instance_id, f"[PCatLauncher] Java: {java_exe} | RAM: {ram_mb} MB")
+    emit_log(instance_id, f"[Astra Launcher] Запуск {meta['name']} ({meta['launch_version']}) під {creds['username']}...")
+    emit_log(instance_id, f"[Astra Launcher] Java: {java_exe} | RAM: {ram_mb} MB")
 
     proc = subprocess.Popen(
         cmd,
@@ -863,7 +1031,7 @@ def _start_game(instance_id, emit_progress, emit_log, on_exit):
             code = proc.wait()
             if _RUNNING_PROCS.get(instance_id) is proc:
                 _RUNNING_PROCS.pop(instance_id, None)
-            final = f"[PCatLauncher] Гра завершилась з кодом {code}."
+            final = f"[Astra Launcher] Гра завершилась з кодом {code}."
             log_buffer.append(final)
             emit_log(instance_id, final)
             on_exit(instance_id, code)
@@ -1210,7 +1378,10 @@ def get_system_stats(include_data_size=True) -> dict:
         pass
 
     with _SYSTEM_SIZE_CACHE_LOCK:
-        cache_fresh = time.monotonic() - _SYSTEM_SIZE_CACHE_TIME < _SYSTEM_SIZE_CACHE_TTL
+        cache_fresh = (
+            _SYSTEM_SIZE_CACHE_TIME > 0
+            and time.monotonic() - _SYSTEM_SIZE_CACHE_TIME < _SYSTEM_SIZE_CACHE_TTL
+        )
         data_mb = _SYSTEM_SIZE_CACHE_MB
     if include_data_size and not cache_fresh:
         measured_mb = round(_dir_size_bytes(DATA_DIR) / (1024 * 1024), 1)

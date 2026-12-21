@@ -8,7 +8,7 @@ import requests
 from config_store import safe_child, staged_file
 
 MODRINTH_API = "https://api.modrinth.com/v2"
-HEADERS = {"User-Agent": "PCatLauncher/1.0 (https://github.com/PCatLauncher)"}
+HEADERS = {"User-Agent": "AstraLauncher/1.2.7"}
 
 
 def search_projects(

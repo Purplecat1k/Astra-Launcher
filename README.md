@@ -1,37 +1,49 @@
-# PCatLauncher
+# Astra Launcher
 
-PCatLauncher is an independent Windows launcher for Minecraft: Java Edition. It helps manage game instances and modpacks.
+Astra Launcher is an independent Windows launcher for Minecraft: Java Edition. It helps manage game instances and modded profiles.
+
+## Features
+
+- Create and manage separate Minecraft instances.
+- Browse Modrinth and CurseForge catalogs and import `.mrpack` packs.
+- Choose memory and Java settings per instance.
+- View worlds and media, and manage skins from an official Minecraft profile.
+- A small hidden title-bar easter egg restores the Library Cat page and cat panorama artwork.
+
+The current launcher does not include Friends or an AI assistant.
 
 ## Microsoft sign-in and game access
 
-Sign-in opens Microsoft's official page in the system browser. PCatLauncher does not ask users to enter their Microsoft password in the launcher.
+Sign-in opens the official Microsoft page in the system browser. The launcher never asks for a Microsoft password in its own UI. It uses the Microsoft, Xbox Live, and XSTS authentication flow, then checks the Minecraft profile and entitlements through Minecraft Services before enabling full-game launch.
 
-After sign-in, the launcher uses Xbox Live and XSTS authentication, then checks the Minecraft profile and game entitlements through Minecraft Services. Full-game launch requires a verified profile and Minecraft ownership.
+Players without a full-game entitlement can use the official Minecraft Demo after Microsoft sign-in when an eligible Java profile is available. Demo mode is limited by Minecraft and does not provide full-game or server access.
 
-Players without ownership may use the official Minecraft Demo after signing in with Microsoft, if a valid Java profile is available. Demo mode is single-player and cannot join servers. It does not provide full-game access.
-
-The launcher does not provide offline or local-username login, custom authentication servers, or third-party cape services.
+There is no offline or local-username login, custom authentication server, or third-party cape service. Only capes returned by the signed-in player's official Minecraft profile are shown.
 
 ## Privacy and external services
 
-Microsoft access and refresh tokens are stored locally and protected with Windows DPAPI. Passwords are entered only on Microsoft's official sign-in page.
+Microsoft access and refresh tokens are stored locally and protected with Windows DPAPI. Passwords and verification codes are handled on Microsoft's official sign-in page. The launcher communicates with Microsoft, Xbox, and Minecraft Services for sign-in and profile checks. Mod catalogs use Modrinth and CurseForge services.
 
-Mod catalog features connect to Modrinth and CurseForge. The Friends feature uses ntfy.sh as a relay. Friend presence includes the chosen display name and status, and chat messages pass through the relay. Do not send sensitive information through Friends.
+Do not put account tokens, `data/`, worlds, instance folders, Python runtimes, or generated installers into the source repository. The repository `.gitignore` excludes common local data and build outputs.
 
-## Cosmetics
+## Build the installer
 
-The launcher retrieves skins and capes from the signed-in Minecraft profile. Skin changes are sent to Minecraft Services for that profile.
+On Windows, run PowerShell from the repository root:
 
-## Project status
+```powershell
+powershell -ExecutionPolicy Bypass -File installer\BuildInstaller.ps1
+```
 
-Minecraft Services access for the configured application ID is subject to Microsoft's and Minecraft's review process. This repository does not claim that the application is approved.
+The script builds the setup executable under `dist/`. It uses the .NET Framework C# compiler and embeds the launcher source and UI assets. The legacy setup filename is retained for compatibility with existing updater clients.
 
-## Disclaimer
+## Branding
 
-Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
-
-Minecraft is a trademark of Microsoft. This project is independently developed and is not affiliated with Microsoft or Mojang.
+Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft. Minecraft is a trademark of Microsoft.
 
 ## Support
 
-For questions or bug reports, open an issue in this GitHub repository.
+For questions or bug reports, open an issue in this repository.
+
+## License
+
+No project-wide license is currently included. Public visibility alone does not grant permission to reuse or redistribute the source. The bundled Onest font includes its own license file.

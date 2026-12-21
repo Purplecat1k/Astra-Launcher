@@ -24,12 +24,34 @@ _JAVA_CACHE_TTL = 90.0
 
 def required_java_major(mc_version: str) -> int:
     ver = mc_version.strip()
+    local_json = RUNTIME_DIR / "versions" / ver / f"{ver}.json"
+    if local_json.is_file():
+        try:
+            import json
+            data = json.loads(local_json.read_text(encoding="utf-8"))
+            jv = (data.get("javaVersion") or {}).get("majorVersion")
+            if isinstance(jv, int) and jv >= 8:
+                return jv
+        except Exception:
+            pass
+
+    lower = ver.lower()
+    if lower.startswith(("rd-", "c0.", "in-", "inf-", "a1.", "b1.", "0.")):
+        return 8
+    if lower.startswith("af-2024") or lower.startswith("af-2025"):
+        return 21
+    if lower.startswith("af-2026"):
+        return 25
+
     m = re.match(r"^(\d+)\.(\d+)(?:\.(\d+))?", ver)
     if not m:
-        # Snapshots like 26w... or modern year releases
-        ym = re.match(r"^(\d{2})w", ver)
+        ym = re.match(r"^(\d{2})w", lower)
         if ym:
             yr = int(ym.group(1))
+            if yr <= 20:
+                return 8
+            if yr <= 23:
+                return 17
             return 25 if yr >= 26 else 21
         return 21
     major, minor, patch = int(m.group(1)), int(m.group(2)), int(m.group(3) or 0)

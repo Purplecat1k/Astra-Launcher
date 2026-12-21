@@ -6,17 +6,17 @@ using System.Resources;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("PCatLauncher")]
-[assembly: AssemblyDescription("PCatLauncher Minecraft Launcher")]
-[assembly: AssemblyCompany("PurpleCat")]
-[assembly: AssemblyProduct("PCatLauncher")]
-[assembly: AssemblyCopyright("Copyright (c) 2026 PurpleCat")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyTitle("Astra Launcher")]
+[assembly: AssemblyDescription("Astra Launcher")]
+[assembly: AssemblyCompany("Astra Launcher")]
+[assembly: AssemblyProduct("Astra Launcher")]
+[assembly: AssemblyCopyright("Copyright (c) 2026 Astra Launcher")]
+[assembly: AssemblyVersion("1.2.7.0")]
+[assembly: AssemblyFileVersion("1.2.7.0")]
 [assembly: NeutralResourcesLanguage("uk-UA")]
 [assembly: ComVisible(false)]
 
-namespace PCatLauncherHost
+namespace AstraLauncherHost
 {
     internal static class Program
     {
@@ -30,8 +30,8 @@ namespace PCatLauncherHost
             if (!File.Exists(pyw) || !File.Exists(appPy))
             {
                 MessageBox.Show(
-                    "Не знайдено файли .python\\pythonw.exe або backend\\app.py поруч із PCatLauncher.exe.",
-                    "PCatLauncher",
+                    "Не знайдено файли .python\\pythonw.exe або backend\\app.py поруч із AstraLauncher.exe.",
+                    "Astra Launcher",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
                 );

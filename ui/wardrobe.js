@@ -69,6 +69,7 @@ window.Wardrobe = (() => {
   function busy(value) {
     loading = value && !saving;
     for (const id of ["wdReload", "wdImport", "wdUndo", "wdApply"]) $(id).disabled = loading || saving;
+    for (const button of grid.querySelectorAll(".wd-item")) button.disabled = loading || saving;
     $("wdApply").disabled = loading || saving || !changed();
     $("wdApplyLabel").textContent = saving ? t("wd_saving") : changed() ? t("wd_apply") : t("wd_applied");
   }
@@ -163,7 +164,8 @@ window.Wardrobe = (() => {
   function renderGrid() {
     grid.dataset.kind = kind;
     grid.replaceChildren();
-    const list = kind === "skins" ? skins() : (profile?.capes || []).filter(item => item.id !== "none");
+    const list = kind === "skins" ? skins()
+        : (profile?.capes || []).filter(item => item.id !== "none");
     if (kind === "capes") list.unshift({ id: "none", name: t("wd_no_cape"), data_url: "", state: "" });
     if (!list.length) {
       const empty = document.createElement("div");
@@ -193,7 +195,8 @@ window.Wardrobe = (() => {
       };
       grid.appendChild(button);
       const model = !isCape && chosen ? draft.model : item.model;
-      texture(isCape ? item.data_url : skinTexture(item, model)).then(image => {
+      const sourceUrl = isCape ? item.data_url : skinTexture(item, model);
+      texture(sourceUrl).then(image => {
         if (image) render(preview, isCape ? null : image, isCape ? image : null,
           { mini: true, capeOnly: isCape, angle: isCape ? Math.PI + 0.22 : 0.32, slim: model === "slim" });
       });
@@ -211,7 +214,6 @@ window.Wardrobe = (() => {
       button.setAttribute("aria-pressed", String(button.dataset.model === draft?.model));
       button.disabled = saving || (!!pendingUpload?.legacy && button.dataset.model === "slim");
     }
-    $("wdGrid").classList.toggle("wd-grid-capes", kind === "capes");
     $("wdStatus").textContent = pendingUpload ? t("wd_skin_upload_pending")
       : profile?.loaded ? (changed() ? t("wd_unsaved") : t("wd_profile_verified")) : t("wd_login_required");
     $("wdName").textContent = displaySkinName(selectedSkin()) || profile?.username || t("wd_title");

@@ -11,7 +11,7 @@ New-Item -ItemType Directory -Path $parent -Force | Out-Null
 $resourceFiles = @()
 foreach ($base in @('backend', 'ui')) {
     Get-ChildItem -LiteralPath (Join-Path $repoRoot $base) -File -Force |
-        Where-Object { $_.Extension -ne '.pyc' } |
+        Where-Object { $_.Extension -ne '.pyc' -and $_.Name -notmatch '^(?:pcat_logo\.before-astra\.png|pcat\.ico\.before-astra\.ico|astra\.(?:square|solid|rounded)\.(?:png|ico)|astra\.ico|astra-(?:square|solid|rounded)\.(?:png|ico)|astra-shortcut(?:-v\d+)?\.ico|index\.html\.bak_brand)$' } |
         Sort-Object FullName |
         ForEach-Object {
             $name = $_.FullName.Substring($repoRoot.Length + 1).Replace('\', '/')
@@ -30,9 +30,11 @@ $compilerArgs = @(
 if ($LASTEXITCODE -ne 0) { throw 'Setup build failed' }
 $assembly = [System.Reflection.Assembly]::LoadFile($OutputPath)
 $allResourceFiles = @(
-    Get-ChildItem -LiteralPath (Join-Path $repoRoot 'backend') -File -Force
+    Get-ChildItem -LiteralPath (Join-Path $repoRoot 'backend') -File -Force |
+    Where-Object { $_.Extension -ne '.pyc' -and $_.Name -notmatch '^(?:pcat_logo\.before-astra\.png|pcat\.ico\.before-astra\.ico|astra\.(?:square|solid|rounded)\.(?:png|ico)|astra\.ico|astra-(?:square|solid|rounded)\.(?:png|ico)|astra-shortcut(?:-v\d+)?\.ico|index\.html\.bak_brand)$' }
 ) + @(
-    Get-ChildItem -LiteralPath (Join-Path $repoRoot 'ui') -File -Force
+    Get-ChildItem -LiteralPath (Join-Path $repoRoot 'ui') -File -Force |
+    Where-Object { $_.Extension -ne '.pyc' -and $_.Name -notmatch '^(?:pcat_logo\.before-astra\.png|pcat\.ico\.before-astra\.ico|astra\.(?:square|solid|rounded)\.(?:png|ico)|astra\.ico|astra-(?:square|solid|rounded)\.(?:png|ico)|astra-shortcut(?:-v\d+)?\.ico|index\.html\.bak_brand)$' }
 )
 foreach ($relativePath in $allResourceFiles) {
     if ($relativePath.Extension -eq '.pyc') { continue }

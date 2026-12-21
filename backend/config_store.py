@@ -24,7 +24,6 @@ DEFAULT_SETTINGS = {
     "close_on_launch": False,
     "show_snapshots": False,
     "custom_java_path": "",
-    "ollama_model": "",
     "curseforge_api_key": "",
     "language": "en",
 }
@@ -100,6 +99,9 @@ def get_settings() -> dict:
     if isinstance(stored, dict):
         stored.pop("azure_client_id", None)
         stored.pop("gemini_api_key", None)
+        stored.pop("ollama_model", None)
+        stored.pop("ai_model_path", None)
+        stored.pop("llama_server_path", None)
         data.update(stored)
     if data["language"] not in ("en", "uk", "de"):
         data["language"] = DEFAULT_SETTINGS["language"]
@@ -111,8 +113,14 @@ def save_settings(new_settings: dict) -> dict:
     current = get_settings()
     clean_settings = dict(new_settings) if isinstance(new_settings, dict) else {}
     clean_settings.pop("azure_client_id", None)
+    clean_settings.pop("ollama_model", None)
+    clean_settings.pop("ai_model_path", None)
+    clean_settings.pop("llama_server_path", None)
     current.update(clean_settings)
     current.pop("azure_client_id", None)
+    current.pop("ollama_model", None)
+    current.pop("ai_model_path", None)
+    current.pop("llama_server_path", None)
     save_json(SETTINGS_FILE, current)
     return current
 
@@ -137,7 +145,7 @@ def _protect_token(token: str) -> str:
     local_free = ctypes.WinDLL("kernel32", use_last_error=True).LocalFree
     local_free.argtypes = [ctypes.c_void_p]
     local_free.restype = ctypes.c_void_p
-    if not protect(ctypes.byref(incoming), "PCatLauncher token", ctypes.byref(entropy), None, None, 1,
+    if not protect(ctypes.byref(incoming), "Astra Launcher token", ctypes.byref(entropy), None, None, 1,
                    ctypes.byref(result)):
         raise ctypes.WinError(ctypes.get_last_error())
     try:

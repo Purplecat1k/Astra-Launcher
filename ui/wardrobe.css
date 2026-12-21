@@ -107,15 +107,7 @@
   margin: 16px 0 0; padding: 11px 12px; border-radius: 10px; color: #e4d2ff;
   background: #9b6cf219; border: 1px solid #a17bc54a; font-size: 12px; line-height: 1.5;
 }
-.sidebar-disclaimer {
-  margin: 12px 14px 16px; padding-top: 11px; border-top: 1px solid #382b50;
-  color: #bcaad9; font-size: 10px; line-height: 1.45;
-}
-.sidebar { overflow-y: auto; }
-.main-view { min-width: 0; }
 @media (max-width: 1110px) {
-  .sidebar { width: 208px; }
-  .main-view { padding: 20px; }
   #wdLayout { gap: 12px; grid-template-columns: minmax(220px, .68fr) minmax(0, 1fr); }
   .wd-collection { padding: 0 11px 11px; gap: 10px; }
   .wd-grid { gap: 7px; }
@@ -126,8 +118,6 @@
   #page-wardrobe .subtitle { font-size: 12px; }
 }
 @media (max-height: 720px) {
-  .sidebar { padding-top: 10px; }
-  .nav-item { padding-block: 8px; }
   .main-view:has(#page-wardrobe.active) { padding-block: 13px; }
   #page-wardrobe .page-header { margin-bottom: 12px; }
   #page-wardrobe { --stage-height: calc(100vh - 201px); }

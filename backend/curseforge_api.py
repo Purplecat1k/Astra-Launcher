@@ -10,14 +10,14 @@ from typing import Callable
 
 import requests
 
-from config_store import INSTANCES_DIR, get_settings, load_json, save_json
+from config_store import INSTANCES_DIR, get_settings, load_json, save_json, safe_child
 
 CF_PUBLIC_MIRROR = "https://api.curse.tools/v1"
 CF_OFFICIAL_API = "https://api.curseforge.com/v1"
 CF_SITE = "https://www.curseforge.com/minecraft"
 SITE_SECTIONS = {"mod": "mc-mods", "shader": "shaders", "resourcepack": "texture-packs", "modpack": "modpacks"}
 SITE_SORT = {"relevance": "relevancy", "downloads": "total downloads", "updated": "latest update", "newest": "creation date"}
-UA = {"User-Agent": "PCatLauncher/1.0"}
+UA = {"User-Agent": "AstraLauncher/1.2.7"}
 
 CLASS_IDS = {
     "mod": 6,
@@ -316,6 +316,35 @@ def install_local_cf_zip(
     loader, loader_ver = _parse_cf_loader(mc_info.get("modLoaders") or [])
     pack_name = manifest.get("name") or fallback_name or zip_path.stem
 
+    overrides = manifest.get("overrides") or "overrides"
+    if not isinstance(overrides, str):
+        raise ValueError("Некоректний шлях overrides у модпаку.")
+    overrides_prefix = overrides.replace("\\", "/").strip("/")
+    prefix_parts = overrides_prefix.split("/")
+    if (not overrides_prefix or overrides_prefix.startswith("/")
+            or any(part in ("", ".", "..") for part in prefix_parts)):
+        raise ValueError("Некоректний шлях overrides у модпаку.")
+
+    # Preflight every override path before creating an instance or writing files.
+    override_files = []
+    with zipfile.ZipFile(zip_path, "r") as zf:
+        for member in zf.namelist():
+            norm = member.replace("\\", "/")
+            if not norm.startswith(overrides_prefix + "/") or norm.endswith("/"):
+                continue
+            rel = norm[len(overrides_prefix) + 1:]
+            parts = rel.split("/")
+            if (not rel or rel.startswith("/") or any(part in ("", ".", "..") for part in parts)):
+                raise ValueError("У модпаку є небезпечний шлях до файла.")
+            # safe_child rejects Windows drive names, reserved devices and reparse points.
+            probe = INSTANCES_DIR
+            try:
+                for part in parts:
+                    probe = safe_child(probe, part)
+            except (ValueError, OSError) as exc:
+                raise ValueError("У модпаку є небезпечний шлях до файла.") from exc
+            override_files.append((member, parts))
+
     emit_progress(f"Створення збірки {pack_name} ({mc_version} {loader})...", 8)
     inst = launcher_core.create_instance(pack_name, mc_version, loader, loader_ver)
     mc_dir = INSTANCES_DIR / inst["id"] / ".minecraft"
@@ -323,17 +352,12 @@ def install_local_cf_zip(
     mods_dir.mkdir(parents=True, exist_ok=True)
 
     # Extract overrides/ folder safely
-    overrides_prefix = (manifest.get("overrides") or "overrides").strip("/\\") + "/"
     emit_progress("Копіювання конфігів overrides...", 15)
     with zipfile.ZipFile(zip_path, "r") as zf:
-        for member in zf.namelist():
-            norm = member.replace("\\", "/")
-            if not norm.startswith(overrides_prefix) or norm.endswith("/"):
-                continue
-            rel = norm[len(overrides_prefix):]
-            if not rel or ".." in Path(rel).parts:
-                continue
-            dst = mc_dir / rel
+        for member, parts in override_files:
+            dst = mc_dir
+            for part in parts:
+                dst = safe_child(dst, part)
             dst.parent.mkdir(parents=True, exist_ok=True)
             with zf.open(member) as src, open(dst, "wb") as out:
                 shutil.copyfileobj(src, out)
@@ -346,7 +370,7 @@ def install_local_cf_zip(
         pid = entry.get("projectID")
         fid = entry.get("fileID")
         if not pid or not fid:
-            return
+            raise ValueError("У файлі модпаку немає projectID або fileID.")
         meta = _cf_request("GET", f"/mods/{pid}/files/{fid}").get("data") or {}
         fn = meta.get("fileName") or f"cf_{pid}_{fid}.jar"
         url = _cdn_download_url(meta)
@@ -355,15 +379,24 @@ def install_local_cf_zip(
 
     if total > 0:
         with ThreadPoolExecutor(max_workers=6) as pool:
-            futs = [pool.submit(fetch_and_save, entry) for entry in files]
+            futs = {pool.submit(fetch_and_save, entry): entry for entry in files}
+            failed = []
             for fut in as_completed(futs):
                 done += 1
                 try:
                     fut.result()
-                except Exception:
-                    pass
+                except Exception as exc:
+                    filename = str(futs[fut].get("fileID", "?"))
+                    failed.append(filename)
                 pct = 20 + int((done / max(total, 1)) * 75)
                 emit_progress(f"CurseForge: завантажено {done}/{total} файлів...", pct)
+            if failed:
+                try:
+                    launcher_core.delete_instance(inst["id"])
+                except Exception:
+                    pass
+                sample = ", ".join(failed[:5])
+                raise RuntimeError(f"Не вдалося завантажити {len(failed)} файл(и) CurseForge ({sample}). Перевір з'єднання та спробуй ще раз.")
 
     emit_progress(f"Модпак «{pack_name}» встановлено!", 100)
     return launcher_core.get_instance(inst["id"])
