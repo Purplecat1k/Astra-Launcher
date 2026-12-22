@@ -8,6 +8,14 @@ if (-not (Test-Path -LiteralPath $compiler)) { throw "C# compiler not found at $
 $OutputPath = [System.IO.Path]::GetFullPath($OutputPath)
 $parent = Split-Path -Parent $OutputPath
 New-Item -ItemType Directory -Path $parent -Force | Out-Null
+$launcherExe = Join-Path $parent 'AstraLauncher.exe'
+& $compiler @(
+    '/nologo', '/target:winexe', '/codepage:65001', "/out:$launcherExe",
+    "/win32icon:$repoRoot\ui\pcat.ico",
+    '/reference:System.Windows.Forms.dll', '/reference:System.Drawing.dll',
+    (Join-Path $PSScriptRoot 'LauncherStub.cs')
+)
+if ($LASTEXITCODE -ne 0) { throw 'Launcher executable build failed' }
 $resourceFiles = @()
 foreach ($base in @('backend', 'ui')) {
     Get-ChildItem -LiteralPath (Join-Path $repoRoot $base) -Recurse -File -Force |
@@ -26,6 +34,7 @@ $compilerArgs = @(
     '/reference:System.IO.Compression.dll', '/reference:System.IO.Compression.FileSystem.dll',
     '/reference:System.Net.Http.dll'
 ) + $resourceFiles + @(
+    "/resource:$launcherExe,AstraLauncher.exe",
     "/resource:$(Join-Path $PSScriptRoot 'Uninstall-AstraLauncher.ps1'),Uninstall-AstraLauncher.ps1",
     (Join-Path $PSScriptRoot 'Installer.cs')
 )
@@ -46,5 +55,8 @@ foreach ($relativePath in $allResourceFiles) {
 }
 if ($null -eq $assembly.GetManifestResourceStream('Uninstall-AstraLauncher.ps1')) {
     throw 'Missing embedded resource Uninstall-AstraLauncher.ps1'
+}
+if ($null -eq $assembly.GetManifestResourceStream('AstraLauncher.exe')) {
+    throw 'Missing embedded resource AstraLauncher.exe'
 }
 Write-Output "Verified setup build at $OutputPath"

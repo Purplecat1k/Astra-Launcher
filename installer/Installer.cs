@@ -509,6 +509,15 @@ namespace PCatInstaller
             File.WriteAllText(uninstallCmdPath,
                 "@echo off\r\nsetlocal\r\npowershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%~dp0Uninstall-AstraLauncher.ps1\"\r\nendlocal\r\n",
                 new UTF8Encoding(false));
+
+            string launcherExePath = Path.Combine(targetDir, "AstraLauncher.exe");
+            using (Stream launcherResource = asm.GetManifestResourceStream("AstraLauncher.exe"))
+            {
+                if (launcherResource == null) throw new Exception("В інсталяторі відсутній файл AstraLauncher.exe.");
+                using (FileStream launcherFile = File.Create(launcherExePath))
+                    launcherResource.CopyTo(launcherFile);
+            }
+
             string pyExe = Path.Combine(pyDir, "python.exe");
             string pywExe = Path.Combine(pyDir, "pythonw.exe");
             if (isUpdate && (!File.Exists(pyExe) || !File.Exists(pywExe)))
@@ -577,19 +586,18 @@ namespace PCatInstaller
 
             try { Directory.Delete(cacheDir, true); } catch { }
 
-            UpdateProgress("Створення ярликів...", 94);
-            string appPy = Path.Combine(targetDir, @"backend\app.py");
+            UpdateProgress("Створення AstraLauncher.exe та ярликів...", 94);
             string ico = Path.Combine(targetDir, @"ui\pcat.ico");
 
             if (mkDesktop)
             {
                 string lnk = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Astra Launcher.lnk");
-                CreateShortcut(lnk, pywExe, "\"" + appPy + "\"", targetDir, ico);
+                CreateShortcut(lnk, launcherExePath, "", targetDir, ico);
             }
             if (mkStart)
             {
                 string sm = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Astra Launcher.lnk");
-                CreateShortcut(sm, pywExe, "\"" + appPy + "\"", targetDir, ico);
+                CreateShortcut(sm, launcherExePath, "", targetDir, ico);
             }
 
             string uninstallCommand = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"" + uninstallScriptPath + "\"";
@@ -609,8 +617,7 @@ namespace PCatInstaller
                 UpdateProgress("Запуск Astra Launcher...", 99);
                 Process.Start(new ProcessStartInfo
                 {
-                    FileName = pywExe,
-                    Arguments = "\"" + appPy + "\"",
+                    FileName = launcherExePath,
                     WorkingDirectory = targetDir,
                     UseShellExecute = true
                 });
