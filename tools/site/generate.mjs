@@ -57,13 +57,13 @@ function home(t, lang) {
   return `<main class="hero wrap">
     <section class="copy">
       <a class="release" href="${github}/releases/latest"><i></i>v${version}<b></b>${t.version} ${icon('next')}</a>
-      <h1>Astra<span aria-hidden="true" class="sparkle"></span> <em>Launcher</em></h1>
+      <h1>${t.homeHeading}</h1>
       <p>${t.intro}</p>
       <div class="actions">${download(t)}${link(t.more,route(lang,1))}</div>
     </section>
     <div class="showcase">
       <div class="model">
-        <img class="still" width="900" height="800" src="/assets/grove.webp" alt="">
+        <img class="still" width="900" height="800" src="/assets/grove.webp" alt="${t.islandAlt}">
         <canvas id="island" role="img" aria-label="${t.island}"></canvas>
       </div>
       <div class="controls" hidden>
@@ -98,7 +98,17 @@ function render(lang,page) {
   const t = locales[lang];
   const title = t.titles[page] + (page ? ' · Astra Launcher' : '');
   const url = origin + route(lang,page);
-  const description = [t.intro,t.featureIntro,t.guideIntro,t.helpIntro][page];
+  const description = t.descriptions[page];
+  const structuredData = page === 3 ? `
+  <script type="application/ld+json">${JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: t.faq.map(([question, answer]) => ({
+      '@type': 'Question',
+      name: question,
+      acceptedAnswer: { '@type': 'Answer', text: answer }
+    }))
+  }).replace(/</g, '\\u003c')}</script>` : '';
   return `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -113,6 +123,9 @@ function render(lang,page) {
   <meta property="og:description" content="${description}">
   <meta property="og:image" content="${origin}/assets/valley.png">
   <meta property="og:url" content="${url}">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="${({ en:'en_US', uk:'uk_UA', de:'de_DE' })[lang]}">
+  ${structuredData}
   <link rel="icon" href="/assets/astra.png">
   <link rel="preload" as="font" type="font/ttf" href="/assets/Onest.ttf" crossorigin>
   <link rel="stylesheet" href="/styles.css">
@@ -130,13 +143,14 @@ function render(lang,page) {
 }
 
 let entries = '';
+const lastmod = new Date().toISOString().slice(0,10);
 for (const lang of languages) {
   for (const page of routes.keys()) {
     const pathname = route(lang,page);
     const dir = new URL(pathname.slice(1) + (page ? '/' : ''), output);
     await mkdir(dir,{recursive:true});
     await writeFile(new URL('index.html',dir),render(lang,page).replace(/^ +$/gm, ""));
-    entries += `  <url><loc>${origin + pathname}</loc></url>\n`;
+    entries += `  <url><loc>${origin + pathname}</loc><lastmod>${lastmod}</lastmod></url>\n`;
   }
 }
 await writeFile(new URL('sitemap.xml',output), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries}</urlset>\n`);

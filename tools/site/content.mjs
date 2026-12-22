@@ -2,8 +2,16 @@ export const locales = {
   en: {
     name: 'English', language: 'Language', menu: 'Menu', main: 'Main navigation',
     nav: ['Home', 'Features', 'Get started', 'FAQ'],
-    titles: ['Astra Launcher for Minecraft: Java Edition', 'Launcher features', 'Get started on Windows', 'Frequently asked questions'],
-    intro: 'Create modpacks, switch game versions, and manage your Minecraft: Java Edition worlds in one Windows launcher.',
+    titles: ['Astra Launcher · Minecraft Java Launcher for Windows', 'Astra Launcher features for Minecraft Java', 'Get started with Astra Launcher on Windows', 'Astra Launcher FAQ · Minecraft Java launcher help'],
+    descriptions: [
+      'Astra Launcher is a Windows launcher for Minecraft: Java Edition with Microsoft sign-in, separate game instances and mod catalogs.',
+      'Explore Astra Launcher features for Minecraft: Java Edition, including separate instances, Modrinth and CurseForge catalogs, and skin previews.',
+      'Learn how to install Astra Launcher on Windows, sign in with Microsoft, and create your first Minecraft: Java Edition instance.',
+      'Find answers about Astra Launcher for Windows, Microsoft sign-in, Minecraft: Java Edition, modpack imports and supported features.'
+    ],
+    homeHeading: 'A Windows launcher for Minecraft: Java Edition',
+    islandAlt: 'Voxel-style floating island with a cottage and waterfall, shown as decorative Astra Launcher artwork.',
+    intro: 'Create modpacks, switch game versions, and manage Minecraft: Java Edition worlds in a Windows launcher with Microsoft sign-in.',
     version: 'Latest release', download: 'Download for Windows', more: 'Explore features',
     releases: 'All releases', support: 'Support',
     disclaimer: 'Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.',
@@ -39,8 +47,16 @@ export const locales = {
   uk: {
     name: 'Українська', language: 'Мова', menu: 'Меню', main: 'Головна навігація',
     nav: ['Головна', 'Можливості', 'Як почати', 'Запитання'],
-    titles: ['Astra Launcher для Minecraft: Java Edition', 'Можливості лаунчера', 'Перший запуск на Windows', 'Часті запитання'],
-    intro: 'Створюй збірки, перемикай версії гри й керуй світами Minecraft: Java Edition в одному лаунчері для Windows.',
+    titles: ['Astra Launcher · Minecraft Java лаунчер для Windows', 'Можливості Astra Launcher для Minecraft Java', 'Як почати користуватися Astra Launcher на Windows', 'Запитання про Astra Launcher і Minecraft Java'],
+    descriptions: [
+      'Astra Launcher — лаунчер Minecraft: Java Edition для Windows із входом через Microsoft, окремими збірками та каталогами модів.',
+      'Дізнайся про можливості Astra Launcher для Minecraft: Java Edition: окремі збірки, каталоги Modrinth і CurseForge та перегляд скінів.',
+      'Як встановити Astra Launcher на Windows, увійти через Microsoft і створити першу збірку Minecraft: Java Edition.',
+      'Відповіді про Astra Launcher для Windows, вхід через Microsoft, Minecraft: Java Edition, імпорт модпаків і можливості лаунчера.'
+    ],
+    homeHeading: 'Лаунчер Minecraft: Java Edition для Windows',
+    islandAlt: 'Декоративний піксельний острівець із будиночком і водоспадом на сайті Astra Launcher.',
+    intro: 'Створюй збірки, перемикай версії гри й керуй світами Minecraft: Java Edition у лаунчері для Windows із входом через Microsoft.',
     version: 'Остання версія', download: 'Завантажити для Windows', more: 'Можливості',
     releases: 'Усі версії', support: 'Підтримка',
     disclaimer: 'Це неофіційний продукт Minecraft. Mojang і Microsoft не схвалювали його й не пов’язані з ним.',
@@ -76,8 +92,16 @@ export const locales = {
   de: {
     name: 'Deutsch', language: 'Sprache', menu: 'Menü', main: 'Hauptnavigation',
     nav: ['Startseite', 'Funktionen', 'Erste Schritte', 'FAQ'],
-    titles: ['Astra Launcher für Minecraft: Java Edition', 'Funktionen', 'Erste Schritte unter Windows', 'Häufige Fragen'],
-    intro: 'Erstelle Modpacks, wechsle die Spielversion und verwalte deine Welten in Minecraft: Java Edition mit einem Launcher für Windows.',
+    titles: ['Astra Launcher · Minecraft Java Launcher für Windows', 'Funktionen von Astra Launcher für Minecraft Java', 'Astra Launcher unter Windows einrichten', 'Astra Launcher FAQ · Fragen zu Minecraft Java'],
+    descriptions: [
+      'Astra Launcher ist ein Windows-Launcher für Minecraft: Java Edition mit Microsoft-Anmeldung, getrennten Instanzen und Mod-Katalogen.',
+      'Entdecke Astra Launcher für Minecraft: Java Edition mit getrennten Instanzen, Modrinth- und CurseForge-Katalogen und Skin-Vorschau.',
+      'Erfahre, wie du Astra Launcher unter Windows installierst, dich bei Microsoft anmeldest und deine erste Minecraft-Java-Instanz erstellst.',
+      'Antworten zu Astra Launcher für Windows, Microsoft-Anmeldung, Minecraft: Java Edition, Modpack-Importen und verfügbaren Funktionen.'
+    ],
+    homeHeading: 'Windows-Launcher für Minecraft: Java Edition',
+    islandAlt: 'Dekorative Voxel-Insel mit Haus und Wasserfall als Astra-Launcher-Grafik.',
+    intro: 'Erstelle Modpacks, wechsle die Spielversion und verwalte Minecraft: Java Edition-Welten mit einem Windows-Launcher und Microsoft-Anmeldung.',
     version: 'Aktuelle Version', download: 'Für Windows herunterladen', more: 'Funktionen',
     releases: 'Alle Versionen', support: 'Support',
     disclaimer: 'Kein offizielles Minecraft-Produkt. Weder von Mojang noch von Microsoft genehmigt oder mit ihnen verbunden.',
