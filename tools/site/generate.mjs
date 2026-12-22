@@ -1,11 +1,11 @@
-// Run with node tools/site/generate.mjs. Render serves the generated files directly.
+﻿// Run with node tools/site/generate.mjs. Render serves the generated files directly.
 import { mkdir, writeFile } from 'node:fs/promises';
 import { locales } from './content.mjs';
 
 const output = new URL('../../website/', import.meta.url);
 const origin = 'https://astralauncher.com';
 const github = 'https://github.com/Purplecat1k/Astra-Launcher';
-const installer = github + '/releases/latest/download/PCatLauncher-Setup.exe';
+const installer = github + '/releases/latest/download/AstraLauncher-Setup.exe';
 const version = '1.2.7';
 const routes = ['', 'Features', 'Start', 'FAQ'];
 const languages = Object.keys(locales);

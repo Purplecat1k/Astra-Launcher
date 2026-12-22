@@ -1,4 +1,4 @@
-import ctypes
+﻿import ctypes
 from ctypes import wintypes
 import base64
 import json
@@ -132,7 +132,8 @@ def _protect_token(token: str) -> str:
         return token
     raw = token.encode("utf-8")
     source = ctypes.create_string_buffer(raw)
-    entropy_value = b"PCatLauncher/account-token/v1"
+    # Keep the established DPAPI entropy bytes so existing saved account tokens remain readable.
+    entropy_value = bytes.fromhex("504361744C61756E636865722F6163636F756E742D746F6B656E2F7631")
     entropy_data = ctypes.create_string_buffer(entropy_value)
     incoming = _DataBlob(len(raw), ctypes.cast(source, ctypes.POINTER(ctypes.c_ubyte)))
     entropy = _DataBlob(len(entropy_value), ctypes.cast(entropy_data, ctypes.POINTER(ctypes.c_ubyte)))
@@ -160,7 +161,8 @@ def _unprotect_token(token: str) -> str:
         return token
     encrypted = base64.b64decode(token[9:], validate=True)
     source = ctypes.create_string_buffer(encrypted)
-    entropy_value = b"PCatLauncher/account-token/v1"
+    # Keep the established DPAPI entropy bytes so existing saved account tokens remain readable.
+    entropy_value = bytes.fromhex("504361744C61756E636865722F6163636F756E742D746F6B656E2F7631")
     entropy_data = ctypes.create_string_buffer(entropy_value)
     incoming = _DataBlob(len(encrypted), ctypes.cast(source, ctypes.POINTER(ctypes.c_ubyte)))
     entropy = _DataBlob(len(entropy_value), ctypes.cast(entropy_data, ctypes.POINTER(ctypes.c_ubyte)))

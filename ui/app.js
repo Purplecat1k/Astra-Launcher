@@ -1425,6 +1425,20 @@ document.getElementById("btnInstallLauncherUpdate").onclick = async () => {
     checkButton.disabled = false;
   }
 };
+document.getElementById("btnUninstallLauncher").onclick = async event => {
+  if (!window.confirm(t("uninstall_confirm"))) return;
+  const button = event.currentTarget;
+  const status = document.getElementById("launcherUninstallStatus");
+  button.disabled = true;
+  status.textContent = t("uninstall_start");
+  try {
+    await api().uninstall_launcher();
+  } catch (error) {
+    status.textContent = `${t("uninstall_error")} ${String(error?.message || error)}`;
+    button.disabled = false;
+  }
+};
+
 document.getElementById("btnSaveGlobalSettings").onclick = async () => {
   state.settings = await api().save_settings({
     default_ram_mb: Number(document.getElementById("setDefaultRam").value),

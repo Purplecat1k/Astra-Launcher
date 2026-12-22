@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
@@ -7,6 +7,7 @@ using System.Net;
 using System.Net.Http;
 using System.Reflection;
 using System.Resources;
+using Microsoft.Win32;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.ComTypes;
 using System.Security.Cryptography;
@@ -62,53 +63,6 @@ namespace PCatInstaller
         private const string PythonEmbedUrl = "https://www.python.org/ftp/python/3.12.8/python-3.12.8-embed-amd64.zip";
         private const string PythonExpectedSha256 = "8d3f33be9eb810f23c102f08475af2854e50484b8e4e06275e937be61ce3d2fb";
         private const string GetPipUrl = "https://bootstrap.pypa.io/get-pip.py";
-
-        private static readonly string[] EmbeddedFiles = new[]
-        {
-            "backend/app.py",
-            "backend/auth_manager.py",
-            "backend/config_store.py",
-            "backend/cosmetics_manager.py",
-            "backend/curseforge_api.py",
-            "backend/friends_manager.py",
-            "backend/java_friends.py",
-            "backend/java_manager.py",
-            "backend/launcher_core.py",
-            "backend/mod_repair.py",
-            "backend/pack_tools.py",
-            "backend/modrinth_api.py",
-            "backend/skin_png.py",
-            "backend/updater.py",
-            "backend/version_info.py",
-            "ui/app.js",
-            "ui/character.js",
-            "ui/i18n.js",
-            "ui/index.html",
-            "ui/library.js",
-            "ui/library-cat.js",
-            "ui/cat-model.js",
-            "ui/cat-renderer.js",
-            "ui/cat-turntable.webp",
-            "ui/cat-cube.webp",
-            "ui/cat-preview-round.webp",
-            "ui/cat-preview-cube.webp",
-            "ui/observatory.svg",
-            "ui/pcat_logo.png",
-            "ui/pcat.ico",
-            "ui/realm-0.png",
-            "ui/realm-1.png",
-            "ui/realm-2.png",
-            "ui/realm-3.png",
-            "ui/realm-4.png",
-            "ui/realm-5.png",
-            "ui/redesign.css",
-            "ui/sidebar-glass.css",
-            "ui/sidebar-glass.js",
-            "ui/styles.css",
-            "ui/valley.png",
-            "ui/wardrobe.css",
-            "ui/wardrobe.js"
-        };
 
         private TextBox pathBox;
         private Button browseBtn;
@@ -169,8 +123,8 @@ namespace PCatInstaller
                 return candidate;
 
             return Directory.Exists(@"D:\")
-                ? @"D:\PCatLauncher"
-                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PCatLauncher");
+                ? @"D:\Astra Launcher"
+                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Astra Launcher");
         }
 
         private void BuildUi()
@@ -259,8 +213,8 @@ namespace PCatInstaller
                     if (dlg.ShowDialog() == DialogResult.OK)
                     {
                         string p = dlg.SelectedPath;
-                        if (!p.EndsWith("PCatLauncher", StringComparison.OrdinalIgnoreCase))
-                            p = Path.Combine(p, "PCatLauncher");
+                        if (!p.EndsWith("Astra Launcher", StringComparison.OrdinalIgnoreCase))
+                            p = Path.Combine(p, "Astra Launcher");
                         pathBox.Text = p;
                     }
                 }
@@ -442,15 +396,33 @@ namespace PCatInstaller
                 Arguments = args,
                 WorkingDirectory = workDir,
                 UseShellExecute = false,
-                WindowStyle = ProcessWindowStyle.Minimized
+                CreateNoWindow = true,
+                WindowStyle = ProcessWindowStyle.Hidden
             };
             psi.EnvironmentVariables["PIP_CACHE_DIR"] = pipCacheDir;
+            string pipTempDir = Path.Combine(pipCacheDir, "tmp");
+            Directory.CreateDirectory(pipTempDir);
+            // Keep pip's temporary paths short. Deep Windows TEMP paths can cause WinError 206.
+            psi.EnvironmentVariables["TEMP"] = pipTempDir;
+            psi.EnvironmentVariables["TMP"] = pipTempDir;
+            psi.RedirectStandardOutput = true;
+            psi.RedirectStandardError = true;
             using (var p = Process.Start(psi))
             {
+                var output = new StringBuilder();
+                p.OutputDataReceived += (sender, eventArgs) => { if (eventArgs.Data != null) output.AppendLine(eventArgs.Data); };
+                p.ErrorDataReceived += (sender, eventArgs) => { if (eventArgs.Data != null) output.AppendLine(eventArgs.Data); };
+                p.BeginOutputReadLine();
+                p.BeginErrorReadLine();
+                p.WaitForExit();
                 p.WaitForExit();
                 if (p.ExitCode != 0)
                 {
-                    throw new Exception("Помилка встановлення пакетів (код " + p.ExitCode + ").");
+                    string logPath = Path.Combine(Path.GetDirectoryName(pipCacheDir), "pip-install-error.log");
+                    try { File.WriteAllText(logPath, output.ToString(), Encoding.UTF8); } catch { }
+                    string details = output.ToString();
+                    if (details.Length > 1800) details = details.Substring(details.Length - 1800);
+                    throw new Exception("Помилка встановлення пакетів (код " + p.ExitCode + "). Діагностика збережена у .cache\\pip-install-error.log.\r\n" + details);
                 }
             }
         }
@@ -509,8 +481,10 @@ namespace PCatInstaller
 
             UpdateProgress("Запис інтерфейсу та скриптів Astra Launcher...", 10);
             var asm = Assembly.GetExecutingAssembly();
-            foreach (string rel in EmbeddedFiles)
+            foreach (string rel in asm.GetManifestResourceNames())
             {
+                if (!rel.StartsWith("backend/", StringComparison.OrdinalIgnoreCase) &&
+                    !rel.StartsWith("ui/", StringComparison.OrdinalIgnoreCase)) continue;
                 string destPath = Path.Combine(targetDir, rel.Replace('/', '\\'));
                 Directory.CreateDirectory(Path.GetDirectoryName(destPath));
                 using (var res = asm.GetManifestResourceStream(rel))
@@ -523,6 +497,18 @@ namespace PCatInstaller
                 }
             }
 
+            string uninstallScriptPath = Path.Combine(targetDir, "Uninstall-AstraLauncher.ps1");
+            using (Stream uninstallResource = asm.GetManifestResourceStream("Uninstall-AstraLauncher.ps1"))
+            {
+                if (uninstallResource == null) throw new Exception("Відсутній ресурс Uninstall-AstraLauncher.ps1.");
+                using (FileStream uninstallFile = File.Create(uninstallScriptPath))
+                    uninstallResource.CopyTo(uninstallFile);
+            }
+
+            string uninstallCmdPath = Path.Combine(targetDir, "Uninstall-AstraLauncher.cmd");
+            File.WriteAllText(uninstallCmdPath,
+                "@echo off\r\nsetlocal\r\npowershell.exe -NoProfile -ExecutionPolicy Bypass -File \"%~dp0Uninstall-AstraLauncher.ps1\"\r\nendlocal\r\n",
+                new UTF8Encoding(false));
             string pyExe = Path.Combine(pyDir, "python.exe");
             string pywExe = Path.Combine(pyDir, "pythonw.exe");
             if (isUpdate && (!File.Exists(pyExe) || !File.Exists(pywExe)))
@@ -559,13 +545,15 @@ namespace PCatInstaller
                 }
                 File.Delete(pyZip);
 
-                string pth = Path.Combine(pyDir, "python312._pth");
-                if (File.Exists(pth))
-                {
-                    string txt = File.ReadAllText(pth, Encoding.UTF8).Replace("#import site", "import site");
-                    if (!txt.Contains("..\\backend")) txt += "\r\n..\\backend\r\n..\r\n";
-                    File.WriteAllText(pth, txt, Encoding.UTF8);
-                }
+            }
+
+            // Repair the embedded runtime configuration on both fresh installs and reruns over a partial install.
+            string pth = Path.Combine(pyDir, "python312._pth");
+            if (File.Exists(pth))
+            {
+                string txt = File.ReadAllText(pth, Encoding.UTF8).TrimStart('\uFEFF').Replace("#import site", "import site");
+                if (!txt.Contains("..\\backend")) txt += "\r\n..\\backend\r\n..\r\n";
+                File.WriteAllText(pth, txt, new UTF8Encoding(false));
             }
 
             bool reuseInstalledPackages = existingInstall && HasRequiredPythonPackages(pyExe, targetDir);
@@ -602,6 +590,18 @@ namespace PCatInstaller
             {
                 string sm = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Astra Launcher.lnk");
                 CreateShortcut(sm, pywExe, "\"" + appPy + "\"", targetDir, ico);
+            }
+
+            string uninstallCommand = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"" + uninstallScriptPath + "\"";
+            using (RegistryKey uninstall = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\AstraLauncher"))
+            {
+                uninstall.SetValue("DisplayName", "Astra Launcher", RegistryValueKind.String);
+                uninstall.SetValue("Publisher", "Astra Launcher", RegistryValueKind.String);
+                uninstall.SetValue("InstallLocation", targetDir, RegistryValueKind.String);
+                uninstall.SetValue("DisplayIcon", ico, RegistryValueKind.String);
+                uninstall.SetValue("UninstallString", uninstallCommand, RegistryValueKind.String);
+                uninstall.SetValue("NoModify", 1, RegistryValueKind.DWord);
+                uninstall.SetValue("NoRepair", 1, RegistryValueKind.DWord);
             }
 
             if (doLaunch)

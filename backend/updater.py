@@ -1,4 +1,4 @@
-"""Verified Windows self-updates from this launcher's GitHub Releases."""
+﻿"""Verified Windows self-updates from this launcher's GitHub Releases."""
 
 import hashlib
 import os
@@ -17,7 +17,7 @@ API_URL = f"https://api.github.com/repos/{version_info.UPDATE_REPOSITORY}/releas
 USER_AGENT = "AstraLauncher-Updater/1.2.7"
 MAX_INSTALLER_BYTES = 250 * 1024 * 1024
 VERSION_RE = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)(?:[-+][0-9A-Za-z.-]+)?$")
-INSTALLER_NAME = "PCatLauncher-Setup.exe"
+INSTALLER_NAME = "AstraLauncher-Setup.exe"
 
 
 def _version_tuple(value):

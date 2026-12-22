@@ -776,6 +776,34 @@ $link.Save()
         threading.Thread(target=close_for_update, daemon=True).start()
         return {"ok": True, "version": update["version"]}
 
+    def uninstall_launcher(self):
+        script = config_store.BASE_DIR / "Uninstall-AstraLauncher.ps1"
+        if not script.is_file():
+            raise RuntimeError("Не знайдено файл деінсталятора Astra Launcher.")
+        powershell = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "WindowsPowerShell" / "v1.0" / "powershell.exe"
+        if not powershell.is_file():
+            raise RuntimeError("Не знайдено Windows PowerShell.")
+        args = [str(powershell), "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script),
+                "-Confirmed", "-WaitForPid", str(os.getpid())]
+        subprocess.Popen(
+            args,
+            cwd=os.environ.get("TEMP") or os.environ.get("SystemRoot", r"C:\Windows"),
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            close_fds=True,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        self._stop_bg = True
+
+        def close_for_uninstall():
+            time.sleep(0.35)
+            if self._window:
+                self._window.destroy()
+
+        threading.Thread(target=close_for_uninstall, daemon=True).start()
+        return {"ok": True}
+
     def scan_javas(self):
         return java_manager.scan_java_installations(force=True)
 
