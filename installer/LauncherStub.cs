@@ -11,8 +11,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Astra Launcher")]
 [assembly: AssemblyProduct("Astra Launcher")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 Astra Launcher")]
-[assembly: AssemblyVersion("1.2.7.0")]
-[assembly: AssemblyFileVersion("1.2.7.0")]
+[assembly: AssemblyVersion("1.2.8.0")]
+[assembly: AssemblyFileVersion("1.2.8.0")]
 [assembly: NeutralResourcesLanguage("uk-UA")]
 [assembly: ComVisible(false)]
 

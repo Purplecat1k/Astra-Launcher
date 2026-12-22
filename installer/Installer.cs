@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
@@ -20,8 +20,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("PurpleCat")]
 [assembly: AssemblyProduct("Astra Launcher")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 PurpleCat")]
-[assembly: AssemblyVersion("1.2.7.0")]
-[assembly: AssemblyFileVersion("1.2.7.0")]
+[assembly: AssemblyVersion("1.2.8.0")]
+[assembly: AssemblyFileVersion("1.2.8.0")]
 [assembly: NeutralResourcesLanguage("uk-UA")]
 [assembly: ComVisible(false)]
 
@@ -156,7 +156,7 @@ namespace PCatInstaller
 
             headerPanel.Controls.Add(new Label
             {
-                Text = "Astra Launcher v1.2.7",
+                Text = "Astra Launcher v1.2.8",
                 Location = new Point(88, 14),
                 AutoSize = true,
                 Font = new Font("Segoe UI", 15f, FontStyle.Bold),
