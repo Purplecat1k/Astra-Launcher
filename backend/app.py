@@ -13,6 +13,7 @@ import webview
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import auth_manager
+import friends_chat
 import config_store
 import cosmetics_manager
 import curseforge_api
@@ -109,6 +110,18 @@ class LauncherApi:
     # Instances
     def list_instances(self):
         return launcher_core.list_instances()
+
+    def add_chat_contact(self, username):
+        return friends_chat.add_contact(username)
+
+    def list_chat_contacts(self):
+        return friends_chat.contacts()
+
+    def get_chat_messages(self, peer_uuid):
+        return friends_chat.thread(peer_uuid)
+
+    def send_chat_message(self, peer_uuid, body):
+        return friends_chat.send_message(peer_uuid, body)
 
     def check_instance_readiness(self, instance_id):
         return launcher_core.check_instance_readiness(instance_id)
