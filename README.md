@@ -10,8 +10,6 @@ Astra Launcher is an independent Windows launcher for Minecraft: Java Edition. I
 - View worlds and media, and manage skins from an official Minecraft profile.
 - A small hidden title-bar easter egg restores the Library Cat page and cat panorama artwork.
 
-The current launcher does not include Friends or an AI assistant.
-
 ## Microsoft sign-in and game access
 
 Sign-in opens the official Microsoft page in the system browser. The launcher never asks for a Microsoft password in its own UI. It uses the Microsoft, Xbox Live, and XSTS authentication flow, then checks the Minecraft profile and entitlements through Minecraft Services before enabling full-game launch.
