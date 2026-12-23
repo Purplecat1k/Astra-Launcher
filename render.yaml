@@ -11,13 +11,3 @@ services:
       - type: rewrite
         source: /chat-test/*
         destination: /__removed_chat_test__
-  - type: web
-    name: astra-launcher-chat
-    runtime: python
-    rootDir: chat-service
-    buildCommand: echo "Python standard library service"
-    startCommand: python app.py
-    healthCheckPath: /health
-    envVars:
-      - key: CHAT_DB_PATH
-        value: /tmp/astra-chat.sqlite3
