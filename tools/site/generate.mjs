@@ -5,6 +5,7 @@ import { locales } from './content.mjs';
 const output = new URL('../../website/', import.meta.url);
 const origin = 'https://astralauncher.com';
 const github = 'https://github.com/Purplecat1k/Astra-Launcher';
+const installer = github + '/releases/latest/download/AstraLauncher-Setup.exe';
 const version = '1.2.8';
 const routes = ['', 'Features', 'Start', 'FAQ'];
 const languages = Object.keys(locales);
@@ -50,7 +51,7 @@ function header(t, lang, page) {
   </header>`;
 }
 
-const download = t => `<span class="btn primary" role="status" aria-disabled="true">${icon('windows')}${t.download}</span>`;
+const download = t => `<a class="btn primary" href="${installer}">${icon('windows')}${t.download}</a>`;
 const link = (text, href) => `<a class="btn secondary" href="${href}">${text} ${icon('arrow')}</a>`;
 function home(t, lang) {
   return `<main class="hero wrap">
