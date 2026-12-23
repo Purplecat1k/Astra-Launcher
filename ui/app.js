@@ -1620,6 +1620,7 @@ document.getElementById("chatSendForm").onsubmit = async event => {
   event.preventDefault();
   if (!chatPeer) return;
   const peer = {...chatPeer};
+  const wasOpen = friendsChatDialog.open;
   const input = document.getElementById("chatMessageInput");
   const body = input.value.trim();
   if (!body) return;
@@ -1630,7 +1631,10 @@ document.getElementById("chatSendForm").onsubmit = async event => {
     input.value = "";
     if (friendsChatDialog.open && chatPeer?.uuid === peer.uuid) await refreshChatThread();
   } catch (error) { showToast(String(error?.message || error), "error"); }
-  finally { button.disabled = !chatPeer || !friendsChatDialog.open; }
+  finally {
+    if (wasOpen && chatPeer?.uuid === peer.uuid && !friendsChatDialog.open) friendsChatDialog.showModal();
+    button.disabled = !chatPeer;
+  }
 };
 setInterval(() => { if (friendsChatDialog.open && chatPeer) refreshChatThread(); }, 5000);
 setInterval(refreshChatBadge, 30000);
