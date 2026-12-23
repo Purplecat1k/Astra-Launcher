@@ -55,7 +55,7 @@ summary::-webkit-details-marker{display:none}
 .release .next{width:12px}
 .release i{width:7px;height:7px;background:#77efc1;box-shadow:0 0 10px #70f5ba8a;border-radius:50%}
 .release b{width:1px;height:13px;background:#d8c6f650}
-h1{font-size:clamp(75px,min(8.51vw,14.4vh),130px);line-height:.96;font-weight:800;letter-spacing:-.033em;margin:24px 0 15px}
+h1{font-size:clamp(52px,min(6.5vw,10vh),88px);line-height:.98;font-weight:800;letter-spacing:-.045em;margin:24px 0 15px;text-wrap:balance}
 h1 em{display:block;font-style:normal;line-height:1.07;padding:0 .08em .08em 0;margin:-.015em 0 -.08em -.025em;background:linear-gradient(107deg,#e2ccff 1%,#b783ff 48%,#9559ff 82%);background-clip:text;color:transparent}
 .sparkle{display:inline-block;width:.35em;height:.35em;position:relative;vertical-align:top;margin:.07em 0 0 .14em;filter:drop-shadow(0 0 .11em #ad6aff70)}
 .sparkle::before,.sparkle::after{content:"";position:absolute;inset:0;background:#c899ff;clip-path:polygon(50% 0,62% 36%,100% 50%,62% 64%,50% 100%,38% 64%,0 50%,38% 36%)}
