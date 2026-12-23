@@ -57,7 +57,7 @@ function home(t, lang) {
   return `<main class="hero wrap">
     <section class="copy">
       <a class="release" href="${github}/releases/latest"><i></i>v${version}<b></b>${t.version} ${icon('next')}</a>
-      <h1>${t.homeHeading}</h1>
+      <h1><span class="brand-accent">Astra Launcher</span> ${t.homeHeading}</h1>
       <p>${t.intro}</p>
       <div class="actions">${download(t)}${link(t.more,route(lang,1))}</div>
     </section>

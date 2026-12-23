@@ -9,7 +9,7 @@ export const locales = {
       'Learn how to install Astra Launcher on Windows, sign in with Microsoft, and create your first Minecraft: Java Edition instance.',
       'Find answers about Astra Launcher for Windows, Microsoft sign-in, Minecraft: Java Edition, modpack imports and supported features.'
     ],
-    homeHeading: 'A Windows launcher for Minecraft: Java Edition',
+    homeHeading: 'for Minecraft: Java Edition',
     islandAlt: 'Voxel-style floating island with a cottage and waterfall, shown as decorative Astra Launcher artwork.',
     intro: 'Create modpacks, switch game versions, and manage Minecraft: Java Edition worlds in a Windows launcher with Microsoft sign-in.',
     version: 'Latest release', download: 'Download for Windows', more: 'Explore features',
@@ -54,7 +54,7 @@ export const locales = {
       'Як встановити Astra Launcher на Windows, увійти через Microsoft і створити першу збірку Minecraft: Java Edition.',
       'Відповіді про Astra Launcher для Windows, вхід через Microsoft, Minecraft: Java Edition, імпорт модпаків і можливості лаунчера.'
     ],
-    homeHeading: 'Лаунчер Minecraft: Java Edition для Windows',
+    homeHeading: 'для Minecraft: Java Edition',
     islandAlt: 'Декоративний піксельний острівець із будиночком і водоспадом на сайті Astra Launcher.',
     intro: 'Створюй збірки, перемикай версії гри й керуй світами Minecraft: Java Edition у лаунчері для Windows із входом через Microsoft.',
     version: 'Остання версія', download: 'Завантажити для Windows', more: 'Можливості',
@@ -99,7 +99,7 @@ export const locales = {
       'Erfahre, wie du Astra Launcher unter Windows installierst, dich bei Microsoft anmeldest und deine erste Minecraft-Java-Instanz erstellst.',
       'Antworten zu Astra Launcher für Windows, Microsoft-Anmeldung, Minecraft: Java Edition, Modpack-Importen und verfügbaren Funktionen.'
     ],
-    homeHeading: 'Windows-Launcher für Minecraft: Java Edition',
+    homeHeading: 'für Minecraft: Java Edition',
     islandAlt: 'Dekorative Voxel-Insel mit Haus und Wasserfall als Astra-Launcher-Grafik.',
     intro: 'Erstelle Modpacks, wechsle die Spielversion und verwalte Minecraft: Java Edition-Welten mit einem Windows-Launcher und Microsoft-Anmeldung.',
     version: 'Aktuelle Version', download: 'Für Windows herunterladen', more: 'Funktionen',
