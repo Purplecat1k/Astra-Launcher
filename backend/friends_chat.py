@@ -6,7 +6,7 @@ import requests
 
 import auth_manager
 
-CHAT_RELAY = "https://astra-launcher-chat.onrender.com"
+CHAT_RELAY = "https://astra-launcherastra-launcher-chat.onrender.com"
 NAME_RE = re.compile(r"^[A-Za-z0-9_]{1,16}$")
 UUID_RE = re.compile(r"^[a-f0-9]{32}$")
 
