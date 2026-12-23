@@ -1616,15 +1616,15 @@ document.getElementById("chatAddForm").onsubmit = async event => {
   } catch (error) { showToast(String(error?.message || error), "error"); }
   finally { button.disabled = false; }
 };
-document.getElementById("chatSendForm").onsubmit = async event => {
-  event.preventDefault();
+const sendChatMessage = async event => {
+  event?.preventDefault?.();
   if (!chatPeer) return;
   const peer = {...chatPeer};
   const wasOpen = friendsChatDialog.open;
   const input = document.getElementById("chatMessageInput");
   const body = input.value.trim();
   if (!body) return;
-  const button = event.currentTarget.querySelector("button");
+  const button = document.querySelector("#chatSendForm button");
   button.disabled = true;
   try {
     await api().send_chat_message(peer.uuid, body);
@@ -1636,6 +1636,14 @@ document.getElementById("chatSendForm").onsubmit = async event => {
     button.disabled = !chatPeer;
   }
 };
+document.querySelector("#chatSendForm button").onclick = sendChatMessage;
+document.getElementById("chatMessageInput").addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    const button = document.querySelector("#chatSendForm button");
+    if (button && !button.disabled) button.click();
+  }
+});
 setInterval(() => { if (friendsChatDialog.open && chatPeer) refreshChatThread(); }, 5000);
 setInterval(refreshChatBadge, 30000);
 window.addEventListener("pywebviewready", refreshChatBadge);
