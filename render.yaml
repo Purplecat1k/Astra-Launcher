@@ -4,6 +4,13 @@ services:
     runtime: static
     buildCommand: echo "Static site ready"
     staticPublishPath: ./website
+    routes:
+      - type: rewrite
+        source: /chat-test
+        destination: /__removed_chat_test__
+      - type: rewrite
+        source: /chat-test/*
+        destination: /__removed_chat_test__
   - type: web
     name: astra-launcher-chat
     runtime: python
