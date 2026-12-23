@@ -1,0 +1,14 @@
+{
+  "id": "/chat-test/",
+  "name": "Astra Chat Test",
+  "short_name": "Astra Chat",
+  "description": "A phone test client for Astra Launcher chat.",
+  "start_url": "/chat-test/",
+  "scope": "/chat-test/",
+  "display": "standalone",
+  "background_color": "#100b18",
+  "theme_color": "#120b1e",
+  "icons": [
+    { "src": "/assets/astra.png", "sizes": "any", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

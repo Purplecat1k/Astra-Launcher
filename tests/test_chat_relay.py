@@ -5,6 +5,7 @@ import threading
 import unittest
 from unittest.mock import patch
 from http.server import ThreadingHTTPServer
+from urllib.request import Request, urlopen
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -46,6 +47,27 @@ class ChatRelayTests(unittest.TestCase):
             friends_chat.send_message(alice["uuid"], "Reply from Bob")
             active["user"] = alice
             self.assertEqual([m["body"] for m in friends_chat.thread(bob["uuid"])], ["Hello from Alice", "Reply from Bob"])
+
+    def test_web_client_preflight_and_profile_lookup(self):
+        request = Request(self.url + "/v1/contacts", method="OPTIONS", headers={
+            "Origin": "https://astralauncher.com",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        })
+        with urlopen(request, timeout=3) as response:
+            self.assertEqual(response.status, 204)
+            self.assertEqual(response.headers.get("Access-Control-Allow-Origin"), "https://astralauncher.com")
+
+        class FakeProfileResponse:
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def read(self, _limit): return b'{"id":"11111111111141118111111111111111","name":"PurpleCat1k"}'
+
+        with patch.object(relay.urllib.request, "urlopen", return_value=FakeProfileResponse()):
+            request = Request(self.url + "/v1/profile?name=PurpleCat1k", headers={"Origin": "https://astralauncher.com"})
+            with urlopen(request, timeout=3) as response:
+                self.assertEqual(response.headers.get("Access-Control-Allow-Origin"), "https://astralauncher.com")
+                self.assertEqual(response.read(), b'{"uuid": "11111111111141118111111111111111", "name": "PurpleCat1k"}')
 
 
 if __name__ == "__main__":

@@ -12,6 +12,8 @@ import re
 import sqlite3
 import time
 import uuid
+import urllib.error
+import urllib.request
 from urllib.parse import parse_qs, urlsplit
 
 DB_PATH = Path(os.environ.get("CHAT_DB_PATH", str(Path(__file__).parent / "chat.sqlite3")))
@@ -20,6 +22,7 @@ NAME_RE = re.compile(r"^[A-Za-z0-9_]{1,16}$")
 MAX_BODY = 4096
 MAX_MESSAGE = 1200
 RETENTION_SECONDS = 30 * 24 * 60 * 60
+ALLOWED_WEB_ORIGINS = {"https://astralauncher.com", "https://www.astralauncher.com"}
 
 
 @contextmanager
@@ -58,8 +61,25 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        origin = self.headers.get("Origin")
+        if origin in ALLOWED_WEB_ORIGINS:
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
         self.end_headers()
         self.wfile.write(body)
+
+    def do_OPTIONS(self):
+        origin = self.headers.get("Origin")
+        if origin not in ALLOWED_WEB_ORIGINS:
+            return self.send_json(403, {"error": "Web origin is not allowed."})
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", origin)
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Max-Age", "600")
+        self.send_header("Vary", "Origin")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
     def read_json(self):
         try:
@@ -78,6 +98,26 @@ class Handler(BaseHTTPRequestHandler):
         query = parse_qs(parsed.query)
         if parsed.path == "/health":
             return self.send_json(200, {"ok": True, "service": "Astra chat relay"})
+        if parsed.path == "/v1/profile":
+            name = query.get("name", [""])[0].strip()
+            if not NAME_RE.fullmatch(name):
+                return self.send_json(400, {"error": "Enter a valid Minecraft Java profile name."})
+            url = "https://api.minecraftservices.com/minecraft/profile/lookup/name/" + name
+            request = urllib.request.Request(url, headers={"User-Agent": "AstraLauncherChatTest/1"})
+            try:
+                with urllib.request.urlopen(request, timeout=10) as response:
+                    profile = json.loads(response.read(32768))
+            except urllib.error.HTTPError as exc:
+                if exc.code == 404:
+                    return self.send_json(404, {"error": "No Minecraft Java profile was found with that name."})
+                return self.send_json(502, {"error": "Minecraft profile lookup is unavailable."})
+            except (urllib.error.URLError, TimeoutError, json.JSONDecodeError):
+                return self.send_json(502, {"error": "Minecraft profile lookup is unavailable."})
+            profile_id = clean_uuid(profile.get("id"))
+            profile_name = str(profile.get("name") or "")
+            if not NAME_RE.fullmatch(profile_name):
+                return self.send_json(502, {"error": "Minecraft Services returned an invalid profile."})
+            return self.send_json(200, {"uuid": profile_id, "name": profile_name})
         if parsed.path == "/v1/contacts":
             try:
                 uid = clean_uuid(query.get("profile_uuid", [""])[0])
