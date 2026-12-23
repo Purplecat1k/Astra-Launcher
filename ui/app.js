@@ -1550,10 +1550,12 @@ function openFriendsChat() {
 async function refreshChatContacts() {
   const list = document.getElementById("chatContactsList");
   try {
-    const contacts = await api().list_chat_contacts();
+    let contacts = await api().list_chat_contacts();
+    if (chatPeer && !contacts.some(item => item.uuid === chatPeer.uuid)) {
+      contacts = [{uuid: chatPeer.uuid, name: chatPeer.name, unread: 0}, ...contacts];
+    }
     if (!contacts.length) { list.innerHTML = `<p class="muted">${esc(t("fr_chat_empty"))}</p>`; return; }
     list.innerHTML = contacts.map(contact => `<button class="chat-contact ${chatPeer?.uuid === contact.uuid ? "active" : ""}" onclick="openChatThread(${handlerArg(contact.uuid)},${handlerArg(contact.name)})"><span class="chat-contact-name">${esc(contact.name)}</span>${contact.unread ? `<span class="chat-unread">${Math.min(99, contact.unread)}</span>` : ""}</button>`).join("");
-    if (chatPeer && !contacts.some(item => item.uuid === chatPeer.uuid)) chatPeer = null;
   } catch (error) { list.innerHTML = `<p class="muted">${esc(String(error?.message || error))}</p>`; }
 }
 async function refreshChatBadge() {
@@ -1568,9 +1570,11 @@ async function refreshChatBadge() {
 }
 async function refreshChatThread() {
   if (!chatPeer || chatRefreshBusy) return;
+  const peer = {...chatPeer};
   chatRefreshBusy = true;
   try {
-    const messages = await api().get_chat_messages(chatPeer.uuid);
+    const messages = await api().get_chat_messages(peer.uuid);
+    if (!friendsChatDialog.open || chatPeer?.uuid !== peer.uuid) return;
     const active = state.accounts.accounts.find(item => item.id === state.accounts.active_id);
     const ownUuid = String(active?.uuid || "").replaceAll("-", "").toLowerCase();
     const box = document.getElementById("chatMessages");
@@ -1616,17 +1620,18 @@ document.getElementById("chatAddForm").onsubmit = async event => {
 document.getElementById("chatSendForm").onsubmit = async event => {
   event.preventDefault();
   if (!chatPeer) return;
+  const peer = {...chatPeer};
   const input = document.getElementById("chatMessageInput");
   const body = input.value.trim();
   if (!body) return;
   const button = event.currentTarget.querySelector("button");
   button.disabled = true;
   try {
-    await api().send_chat_message(chatPeer.uuid, body);
+    await api().send_chat_message(peer.uuid, body);
     input.value = "";
-    await refreshChatThread();
+    if (friendsChatDialog.open && chatPeer?.uuid === peer.uuid) await refreshChatThread();
   } catch (error) { showToast(String(error?.message || error), "error"); }
-  finally { button.disabled = !chatPeer; }
+  finally { button.disabled = !chatPeer || !friendsChatDialog.open; }
 };
 setInterval(() => { if (friendsChatDialog.open && chatPeer) refreshChatThread(); }, 5000);
 setInterval(refreshChatBadge, 30000);
