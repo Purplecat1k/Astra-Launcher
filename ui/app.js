@@ -1600,7 +1600,6 @@ window.openChatThread = (uuid, name) => {
 };
 document.getElementById("btnFriendsChat").onclick = openFriendsChat;
 document.getElementById("closeFriendsChat").onclick = () => friendsChatDialog.close();
-friendsChatDialog.addEventListener("click", event => { if (event.target === friendsChatDialog) friendsChatDialog.close(); });
 document.getElementById("chatAddForm").onsubmit = async event => {
   event.preventDefault();
   const input = document.getElementById("chatAddName");
