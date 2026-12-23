@@ -5,9 +5,9 @@ services:
     buildCommand: echo "Static site ready"
     staticPublishPath: ./website
     routes:
-      - type: rewrite
+      - type: redirect
         source: /chat-test
-        destination: /__removed_chat_test__
-      - type: rewrite
+        destination: /
+      - type: redirect
         source: /chat-test/*
-        destination: /__removed_chat_test__
+        destination: /
