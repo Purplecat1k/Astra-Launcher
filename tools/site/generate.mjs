@@ -41,10 +41,10 @@ function header(t, lang, page) {
           <summary aria-label="${t.language} · ${t.name}">${icon('globe')}${lang.toUpperCase()}${icon('down')}</summary>
           <div class="dropdown">${languages.map(code => `<a lang="${code}" hreflang="${code}" href="${route(code,page)}"${code === lang ? ' aria-current="true"' : ''}>${locales[code].name}${code === lang ? icon('check') : ''}</a>`).join('')}</div>
         </details>
-        <a class="repo" href="${github}" aria-label="GitHub">${icon('github')}<span>GitHub</span>${icon('external')}</a>
+        <a class="repo" href="${github}" target="_blank" rel="noopener noreferrer" aria-label="GitHub">${icon('github')}<span>GitHub</span>${icon('external')}</a>
         <details class="compact">
           <summary aria-label="${t.menu}">${icon('menu')}</summary>
-          <nav class="dropdown" aria-label="${t.main}">${nav}<a href="${github}">GitHub ${icon('external')}</a></nav>
+          <nav class="dropdown" aria-label="${t.main}">${nav}<a href="${github}" target="_blank" rel="noopener noreferrer">GitHub ${icon('external')}</a></nav>
         </details>
       </div>
     </div>
@@ -52,11 +52,11 @@ function header(t, lang, page) {
 }
 
 const download = t => `<a class="btn primary" href="${installer}">${icon('windows')}${t.download}</a>`;
-const link = (text, href) => `<a class="btn secondary" href="${href}">${text} ${icon('arrow')}</a>`;
+const link = (text, href) => `<a class="btn secondary" href="${href}"${href.startsWith(github) ? ' target="_blank" rel="noopener noreferrer"' : ''}>${text} ${icon('arrow')}</a>`;
 function home(t, lang) {
   return `<main class="hero wrap">
     <section class="copy">
-      <a class="release" href="${github}/releases/latest"><i></i>v${version}<b></b>${t.version} ${icon('next')}</a>
+      <a class="release" href="${github}/releases/latest" target="_blank" rel="noopener noreferrer"><i></i>v${version}<b></b>${t.version} ${icon('next')}</a>
       <h1><span class="brand-accent">Astra Launcher</span> ${t.homeHeading}</h1>
       <p>${t.intro}</p>
       <div class="actions">${download(t)}${link(t.more,route(lang,1))}</div>
@@ -136,7 +136,7 @@ function render(lang,page) {
   <div class="sky" aria-hidden="true"><canvas id="stars"></canvas><div class="horizon"></div></div>
   ${header(t,lang,page)}
   ${page ? inner(t,lang,page) : home(t,lang)}
-  <footer class="wrap"><p>${t.disclaimer}</p><div><a href="${github}/releases">${t.releases} ${icon('external')}</a><a href="${github}/issues">${t.support} ${icon('external')}</a></div></footer>
+  <footer class="wrap"><p>${t.disclaimer}</p><div><a href="${github}/releases" target="_blank" rel="noopener noreferrer">${t.releases} ${icon('external')}</a><a href="${github}/issues" target="_blank" rel="noopener noreferrer">${t.support} ${icon('external')}</a></div></footer>
 </body>
 </html>
 `;
