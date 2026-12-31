@@ -36,21 +36,27 @@ def required_java_major(mc_version: str) -> int:
             pass
 
     lower = ver.lower()
-    if lower.startswith(("rd-", "c0.", "in-", "inf-", "a1.", "b1.", "0.")):
+    if lower.startswith(("rd-", "c0.", "in-", "inf-", "a1.", "b1.", "0.", "af-2013", "3d shareware", "1.rv-", "af-2015", "af-2016", "af-2019", "af-2020")):
         return 8
-    if lower.startswith("af-2024") or lower.startswith("af-2025"):
+    if lower.startswith(("af-2022", "af-2023")):
+        return 17
+    if lower.startswith(("af-2024", "24w14potato")):
+        return 17
+    if lower.startswith("af-2025"):
         return 21
     if lower.startswith("af-2026"):
         return 25
 
     m = re.match(r"^(\d+)\.(\d+)(?:\.(\d+))?", ver)
     if not m:
-        ym = re.match(r"^(\d{2})w", lower)
+        ym = re.match(r"^(\d{2})w(\d{2})", lower)
         if ym:
-            yr = int(ym.group(1))
-            if yr <= 20:
+            yr, week = int(ym.group(1)), int(ym.group(2))
+            if yr <= 20 or (yr == 21 and week <= 18):
                 return 8
-            if yr <= 23:
+            if yr == 21 and week <= 44:
+                return 16
+            if yr <= 23 or (yr == 24 and week < 14):
                 return 17
             return 25 if yr >= 26 else 21
         return 21
@@ -60,6 +66,8 @@ def required_java_major(mc_version: str) -> int:
     if major == 1:
         if minor <= 16:
             return 8
+        if minor == 17:
+            return 16
         if minor <= 20 and (minor < 20 or patch <= 4):
             return 17
         return 21
@@ -197,7 +205,7 @@ def find_best_java(mc_version: str, custom_path: str = "") -> str | None:
 
 
 def download_temurin_jdk(major: int, progress_cb: Callable[[str, int], None] | None = None) -> dict:
-    if major not in (8, 17, 21, 25):
+    if major not in (8, 16, 17, 21, 25):
         raise ValueError("Непідтримувана версія Java.")
     if not _JAVA_DOWNLOAD.acquire(blocking=False):
         raise RuntimeError("Java вже завантажується. Зачекай на завершення.")

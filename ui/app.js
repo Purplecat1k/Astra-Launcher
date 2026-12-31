@@ -1065,13 +1065,13 @@ document.getElementById("btnSubmitCreateInstance").onclick = async () => {
   submit.disabled=true;
   try {
   const created = await api().create_instance(name || `MC ${mcVer} (${state.newLoader})`, mcVer, state.newLoader, loaderVer);
-  state.instances = await api().list_instances();
+  state.instances = [...state.instances.filter(i => i.id !== created.id), created];
   renderInstances();
   refreshDiscoverTargetSelect();
   document.getElementById("createModal").classList.add("hidden");
   document.getElementById("newInstName").value = "";
   showToast(`${t("pack_created")} · ${created.name}`, "success");
-  } finally { submit.disabled=false; }
+  } catch (e) { showToast(String(e?.message || e), "error"); } finally { submit.disabled=false; }
 };
 
 /* Instance Detail Bindings */
@@ -1231,18 +1231,27 @@ document.getElementById("cfgInstRam").oninput = (e) => {
   document.getElementById("cfgInstRamVal").textContent = `${e.target.value} ${t("unit_mb")}`;
 };
 document.getElementById("btnSaveInstCfg").onclick = async () => {
-  await api().update_instance(state.currentInstanceId, {
-    name: document.getElementById("cfgInstName").value.trim(),
-    ram_mb: Number(document.getElementById("cfgInstRam").value),
-    java_path: document.getElementById("cfgInstJava").value,
-    jvm_args: document.getElementById("cfgInstJvm").value,
-  });
-  state.instances = await api().list_instances();
-  renderInstances();
-  const updated=state.instances.find(i=>i.id===state.currentInstanceId);
-  if (updated) document.getElementById("instDetailName").textContent=updated.name;
-  refreshDiscoverTargetSelect();
-  showToast(t("saved_settings"), "success");
+  const button = document.getElementById("btnSaveInstCfg");
+  if (button.disabled) return;
+  button.disabled = true;
+  try {
+    await api().update_instance(state.currentInstanceId, {
+      name: document.getElementById("cfgInstName").value.trim(),
+      ram_mb: Number(document.getElementById("cfgInstRam").value),
+      java_path: document.getElementById("cfgInstJava").value,
+      jvm_args: document.getElementById("cfgInstJvm").value,
+    });
+    state.instances = await api().list_instances();
+    renderInstances();
+    const updated=state.instances.find(i=>i.id===state.currentInstanceId);
+    if (updated) document.getElementById("instDetailName").textContent=updated.name;
+    refreshDiscoverTargetSelect();
+    showToast(t("saved_settings"), "success");
+  } catch (e) {
+    showToast(String(e?.message || e), "error");
+  } finally {
+    button.disabled = false;
+  }
 };
 document.getElementById("btnDeleteInstance").onclick = async () => {
   try {
@@ -1440,19 +1449,28 @@ document.getElementById("btnUninstallLauncher").onclick = async event => {
 };
 
 document.getElementById("btnSaveGlobalSettings").onclick = async () => {
-  state.settings = await api().save_settings({
-    default_ram_mb: Number(document.getElementById("setDefaultRam").value),
-    default_jvm_args: document.getElementById("setDefaultJvm").value,
-    show_snapshots: document.getElementById("setShowSnapshots").checked,
-    close_on_launch: document.getElementById("setCloseOnLaunch").checked,
-    language: document.getElementById("setLanguage").value || window.PCAT_DEFAULT_LANGUAGE,
-  });
-  if (window.applyTranslations) {
-    window.applyTranslations(state.settings.language);
+  const button = document.getElementById("btnSaveGlobalSettings");
+  if (button.disabled) return;
+  button.disabled = true;
+  try {
+    state.settings = await api().save_settings({
+      default_ram_mb: Number(document.getElementById("setDefaultRam").value),
+      default_jvm_args: document.getElementById("setDefaultJvm").value,
+      show_snapshots: document.getElementById("setShowSnapshots").checked,
+      close_on_launch: document.getElementById("setCloseOnLaunch").checked,
+      language: document.getElementById("setLanguage").value || window.PCAT_DEFAULT_LANGUAGE,
+    });
+    if (window.applyTranslations) {
+      window.applyTranslations(state.settings.language);
+    }
+    refreshAllTranslatedViews();
+    state.mcVersions = [];
+    showToast(window.t ? window.t("saved_settings", "Налаштування збережено!") : "Налаштування збережено!", "success");
+  } catch (e) {
+    showToast(String(e?.message || e), "error");
+  } finally {
+    button.disabled = false;
   }
-  refreshAllTranslatedViews();
-  state.mcVersions = [];
-  showToast(window.t ? window.t("saved_settings", "Налаштування збережено!") : "Налаштування збережено!", "success");
 };
 
 document.getElementById("setLanguage").onchange = async (e) => {

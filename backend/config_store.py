@@ -1,4 +1,4 @@
-﻿import ctypes
+import ctypes
 from ctypes import wintypes
 import base64
 import json
@@ -22,7 +22,7 @@ DEFAULT_SETTINGS = {
     "default_ram_mb": 4096,
     "default_jvm_args": "-XX:+UnlockExperimentalVMOptions -XX:+UseG1GC -XX:G1NewSizePercent=20 -XX:G1ReservePercent=20 -XX:MaxGCPauseMillis=50 -XX:G1HeapRegionSize=32M",
     "close_on_launch": False,
-    "show_snapshots": False,
+    "show_snapshots": True,
     "custom_java_path": "",
     "curseforge_api_key": "",
     "language": "en",
@@ -104,11 +104,27 @@ def get_settings() -> dict:
     return data
 
 
+def validate_ram_mb(value) -> int:
+    """RAM must be an integral, usable MiB amount before persisting a profile."""
+    if isinstance(value, bool):
+        raise ValueError("RAM must be a whole number of MiB.")
+    try:
+        ram = int(value)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError("RAM must be a whole number of MiB.") from exc
+    if (isinstance(value, float) and value != ram) or not 256 <= ram <= 262144:
+        raise ValueError("RAM must be between 256 and 262144 MiB.")
+    return ram
+
+
+
 @serialized
 def save_settings(new_settings: dict) -> dict:
     current = get_settings()
     clean_settings = dict(new_settings) if isinstance(new_settings, dict) else {}
     clean_settings.pop("azure_client_id", None)
+    if "default_ram_mb" in clean_settings:
+        clean_settings["default_ram_mb"] = validate_ram_mb(clean_settings["default_ram_mb"])
     current.update(clean_settings)
     current.pop("azure_client_id", None)
     save_json(SETTINGS_FILE, current)

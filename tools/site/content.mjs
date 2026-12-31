@@ -19,7 +19,7 @@ export const locales = {
     worlds: ['Cherry Grove', 'Frost Peak', 'Amber Woods'],
     prev: 'Previous island', next: 'Next island', pause: 'Pause rotation', play: 'Start rotation',
     features: 'Launch your way',
-    featureIntro: 'Keep a modded adventure and a vanilla survival world side by side. Give each one its own setup.',
+    featureIntro: 'Keep a modded adventure and a vanilla survival world side by side. Give each one its own setup. Optional full version list includes snapshots, alpha, beta and experimental builds. You can switch back to releases only in Settings.',
     cards: [
       ['Instance library', 'Choose a game version and mod loader for each instance. Keep its mods and worlds separate.'],
       ['Mod catalogs', 'Browse Modrinth and CurseForge, or import a .mrpack file from your computer.'],
@@ -64,7 +64,7 @@ export const locales = {
     worlds: ['Вишневий гай', 'Морозна вершина', 'Бурштиновий ліс'],
     prev: 'Попередній острів', next: 'Наступний острів', pause: 'Зупинити обертання', play: 'Увімкнути обертання',
     features: 'Грай по-своєму',
-    featureIntro: 'Збережи пригоди з модами й класичне виживання в одній бібліотеці. Для кожної збірки є окремі налаштування.',
+    featureIntro: 'Збережи пригоди з модами й класичне виживання в одній бібліотеці. Для кожної збірки є окремі налаштування. У налаштуваннях можна показувати снапшоти, альфи, бети та експериментальні версії або залишити лише релізи.',
     cards: [
       ['Бібліотека збірок', 'Вибирай версію гри та завантажувач модів для кожної збірки. Моди й світи зберігаються окремо.'],
       ['Каталоги модів', 'Шукай моди на Modrinth і CurseForge або імпортуй файл .mrpack із комп’ютера.'],
@@ -109,7 +109,7 @@ export const locales = {
     worlds: ['Kirschhain', 'Frostgipfel', 'Bernsteinwald'],
     prev: 'Vorherige Insel', next: 'Nächste Insel', pause: 'Drehung anhalten', play: 'Drehung starten',
     features: 'Dein Spielstil',
-    featureIntro: 'Spiele mit Mods oder starte eine klassische Überlebenswelt. Jede Instanz hat ihre eigenen Einstellungen.',
+    featureIntro: 'Spiele mit Mods oder starte eine klassische Überlebenswelt. Jede Instanz hat ihre eigenen Einstellungen. In den Einstellungen lassen sich auch Snapshots, Alpha-, Beta- und experimentelle Versionen anzeigen oder wieder ausblenden.',
     cards: [
       ['Bibliothek', 'Wähle für jede Instanz eine Spielversion und einen Modloader. Mods und Welten bleiben getrennt.'],
       ['Mod-Kataloge', 'Stöbere auf Modrinth und CurseForge oder importiere eine .mrpack-Datei von deinem PC.'],

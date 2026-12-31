@@ -31,6 +31,7 @@ from config_store import (
     slugify,
     safe_child,
     serialized,
+    validate_ram_mb,
 )
 
 CREATE_NO_WINDOW = 0x08000000
@@ -374,15 +375,20 @@ def check_instance_readiness(instance_id: str) -> dict:
     custom_java = str(meta.get("java_path") or "").strip()
     java_items = java_manager.scan_java_installations()
     if custom_java:
-        java_item = next((item for item in java_items if os.path.normcase(item.get("path", "")) == os.path.normcase(custom_java)), None)
+        java_item = next((item for item in java_items if os.path.normcase(item.get("path", "")) == os.path.normcase(custom_java) and int(item.get("major") or 0) >= required_java), None)
     else:
-        compatible = [item for item in java_items if int(item.get("major") or 0) >= required_java]
+        compatible = [item for item in java_items if int(item.get("major") or 0) == required_java]
         java_item = min(compatible, key=lambda item: int(item.get("major") or 0)) if compatible else None
     checks.append({"id": "java", "status": "ok" if java_item else "warning",
                    "required": required_java, "found": int(java_item.get("major") or 0) if java_item else 0,
                    "custom": bool(custom_java)})
 
-    ram_mb = int(meta.get("ram_mb") or get_settings().get("default_ram_mb", 4096))
+    try:
+        ram_mb = validate_ram_mb(meta.get("ram_mb", get_settings().get("default_ram_mb", 4096)))
+        ram_valid = True
+    except ValueError:
+        ram_mb = 0
+        ram_valid = False
     available_mb = 0
     try:
         import ctypes
@@ -398,7 +404,7 @@ def check_instance_readiness(instance_id: str) -> dict:
             available_mb = int(status.ullAvailPhys // (1024 * 1024))
     except Exception:
         pass
-    memory_status = "ok" if not available_mb or ram_mb <= max(1024, available_mb - 512) else "warning"
+    memory_status = "ok" if ram_valid and (not available_mb or ram_mb <= max(1024, available_mb - 512)) else "warning"
     checks.append({"id": "memory", "status": memory_status, "allocated": ram_mb, "available": available_mb})
 
     mods_dir = _content_dir(instance_id, "mods")
@@ -449,6 +455,8 @@ def create_instance(
             raise ValueError(f"Завантажувач {loader} не підтримує Minecraft {mc_version}. Обери Vanilla або іншу версію.")
         if loader_version and loader_version not in supported:
             raise ValueError(f"Версія завантажувача {loader_version} не підтримує Minecraft {mc_version}.")
+    settings = get_settings()
+    selected_ram = validate_ram_mb(settings.get("default_ram_mb", 4096) if ram_mb is None else ram_mb)
     clean_name = name.strip() or f"Minecraft {mc_version}"
     base_slug = slugify(clean_name)
     slug = base_slug
@@ -465,7 +473,6 @@ def create_instance(
     for sub in ("mods", "resourcepacks", "shaderpacks", "config", "saves"):
         (mc_dir / sub).mkdir(parents=True, exist_ok=True)
 
-    settings = get_settings()
     meta = {
         "id": slug,
         "name": clean_name,
@@ -473,7 +480,7 @@ def create_instance(
         "loader": loader.lower(),
         "loader_version": loader_version,
         "launch_version": "",
-        "ram_mb": int(ram_mb or settings.get("default_ram_mb", 4096)),
+        "ram_mb": selected_ram,
         "java_path": "",
         "jvm_args": "",
         "icon_color": icon_color,
@@ -493,6 +500,9 @@ def update_instance_settings(instance_id: str, updates: dict) -> dict:
     meta = load_json(meta_path, dict)
     if "name" in updates and not updates["name"].strip():
         raise ValueError("Введи назву збірки.")
+    if "ram_mb" in updates:
+        updates = dict(updates)
+        updates["ram_mb"] = validate_ram_mb(updates["ram_mb"])
     for key in ("name", "ram_mb", "java_path", "jvm_args", "loader_version", "icon_color"):
         if key in updates:
             meta[key] = updates[key]
@@ -658,12 +668,32 @@ def _make_mll_callback(emit_progress: Callable[[str, int], None]):
 
 
 def _ensure_java_for_version(mc_version: str, custom_java: str, emit_progress: Callable[[str, int], None]) -> str:
-    java_exe = java_manager.find_best_java(mc_version, custom_java)
     req_major = java_manager.required_java_major(mc_version)
+    java_exe = java_manager.find_best_java(mc_version, custom_java)
     if java_exe:
         info = java_manager._probe_java(Path(java_exe))
-        if info and (info["major"] == req_major or (req_major >= 17 and info["major"] >= req_major) or custom_java):
+        if info and (info["major"] == req_major or (custom_java and info["major"] >= req_major)):
             return java_exe
+    if custom_java:
+        raise ValueError(f"The selected Java is unavailable or older than Java {req_major}. Choose Auto or a compatible Java.")
+
+    # Mojang supplies an exact runtime for many older and experimental versions,
+    # including Java 16. Re-scan after installation rather than trusting the old cache.
+    metadata = safe_child(safe_child(RUNTIME_DIR / "versions", mc_version), f"{mc_version}.json")
+    info = load_json(metadata, dict)
+    component = (info.get("javaVersion") or {}).get("component") if isinstance(info, dict) else None
+    if isinstance(component, str) and re.fullmatch(r"[A-Za-z0-9_-]+", component):
+        try:
+            emit_progress(f"Installing Minecraft Java {req_major} runtime...", 3)
+            mll.runtime.install_jvm_runtime(component, str(RUNTIME_DIR), callback=_make_mll_callback(emit_progress))
+            java_manager.scan_java_installations(force=True)
+            exact = java_manager.find_best_java(mc_version)
+            if exact:
+                found = java_manager._probe_java(Path(exact))
+                if found and found["major"] == req_major:
+                    return exact
+        except (OSError, ValueError, RuntimeError, requests.RequestException, mll.exceptions.VersionNotFound):
+            pass
 
     emit_progress(f"Потрібна Java {req_major} — завантажую автоматично...", 3)
     dl = java_manager.download_temurin_jdk(
@@ -719,6 +749,40 @@ def _runtime_install_signature(meta: dict) -> str:
     return hashlib.sha256(payload).hexdigest()
 
 
+def _download_file_ready(base: Path, descriptor: dict) -> bool:
+    """Check a specifically declared library file's path and size."""
+    if not isinstance(descriptor, dict) or not descriptor.get("path"):
+        return True
+    root = base.resolve()
+    path = (base / str(descriptor["path"])).resolve()
+    if not path.is_relative_to(root) or not path.is_file():
+        return False
+    expected = descriptor.get("size")
+    actual = path.stat().st_size
+    return actual > 0 and (not isinstance(expected, int) or expected <= 0 or actual == expected)
+
+
+
+def _declared_libraries_ready(data: dict) -> bool:
+    from minecraft_launcher_lib._helper import parse_rule_list
+    from minecraft_launcher_lib.natives import get_natives
+    for library in data.get("libraries", []):
+        if not isinstance(library, dict):
+            return False
+        if "rules" in library and not parse_rule_list(library["rules"], {}):
+            continue
+        downloads = library.get("downloads") or {}
+        artifact = downloads.get("artifact")
+        if isinstance(artifact, dict) and artifact.get("url") and not _download_file_ready(RUNTIME_DIR / "libraries", artifact):
+            return False
+        native = get_natives(library)
+        classifier = (downloads.get("classifiers") or {}).get(native) if native else None
+        if isinstance(classifier, dict) and classifier.get("url") and not _download_file_ready(RUNTIME_DIR / "libraries", classifier):
+            return False
+    return True
+
+
+
 def _runtime_install_files_present(meta: dict) -> bool:
     """Check lightweight version metadata so cached assets are not hashed on every launch."""
     current = str(meta.get("launch_version") or "").strip()
@@ -742,8 +806,15 @@ def _runtime_install_files_present(meta: dict) -> bool:
             if jar_path.is_file() and jar_path.stat().st_size > 0:
                 has_game_jar = True
             version_data = json.loads(metadata_path.read_text(encoding="utf-8"))
-            if not isinstance(version_data, dict):
+            if not isinstance(version_data, dict) or version_data.get("id") != current:
                 return False
+            if not _declared_libraries_ready(version_data):
+                return False
+            client = (version_data.get("downloads") or {}).get("client") or {}
+            client_size = client.get("size")
+            if isinstance(client_size, int) and client_size > 0:
+                if not jar_path.is_file() or jar_path.stat().st_size != client_size:
+                    return False
 
             asset_index = version_data.get("assetIndex")
             asset_id = asset_index.get("id") if isinstance(asset_index, dict) else None
@@ -761,7 +832,7 @@ def _runtime_install_files_present(meta: dict) -> bool:
             if not parent:
                 return has_game_jar and has_asset_index
             current = str(parent)
-    except (OSError, ValueError, TypeError):
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
         return False
     return False
 
@@ -855,38 +926,47 @@ def _normalize_version_manifest_dict(data: dict) -> bool:
 
 
 def _ensure_extended_version_json(mc_version: str) -> None:
-    """Download the version JSON from the extended archive if it is not in Mojang's manifest."""
+    """Cache version metadata before selecting Java; prefer the official manifest."""
     ver_dir = safe_child(RUNTIME_DIR / "versions", mc_version)
     json_path = safe_child(ver_dir, f"{mc_version}.json")
     if json_path.is_file():
         try:
-            existing = json.loads(json_path.read_text(encoding="utf-8"))
-            if _normalize_version_manifest_dict(existing):
-                with staged_file(json_path) as tmp:
-                    tmp.write_text(json.dumps(existing, indent=2, ensure_ascii=False), encoding="utf-8")
+            data = json.loads(json_path.read_text(encoding="utf-8"))
+            if isinstance(data, dict) and data.get("id") == mc_version:
+                if _normalize_version_manifest_dict(data):
+                    with staged_file(json_path) as tmp:
+                        tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+                return
         except (OSError, ValueError):
             pass
-        return
-    if mc_version not in _EXTENDED_VERSION_URLS:
-        try:
+
+    def official_manifest():
+        response = requests.get("https://launchermeta.mojang.com/mc/game/version_manifest_v2.json", timeout=15)
+        response.raise_for_status()
+        return {str(v["id"]): v for v in response.json()["versions"]}
+    official = _cached("official_version_metadata", 300, official_manifest)
+    entry = official.get(mc_version)
+    expected_sha1 = None
+    if entry:
+        url = str(entry.get("url") or "")
+        expected_sha1 = str(entry.get("sha1") or "")
+        if urlsplit(url).scheme != "https" or urlsplit(url).hostname not in {
+            "piston-meta.mojang.com", "launchermeta.mojang.com", "piston-data.mojang.com", "launcher.mojang.com"
+        } or not re.fullmatch(r"[a-fA-F0-9]{40}", expected_sha1):
+            raise ValueError(f"Invalid official version metadata for {mc_version}.")
+    else:
+        if mc_version not in _EXTENDED_VERSION_URLS:
             get_minecraft_versions(include_snapshots=True)
-        except Exception:
-            return
-    url = _EXTENDED_VERSION_URLS.get(mc_version)
-    if not url or not url.startswith("https://skyrising.github.io/"):
-        return
-    try:
-        # Only fetch if not present in Mojang's official manifest
-        mojang_ids = {str(v["id"]) for v in mll.utils.get_version_list()}
-        if mc_version in mojang_ids:
-            return
-    except Exception:
-        pass
-    resp = requests.get(url, timeout=15)
-    resp.raise_for_status()
-    data = resp.json()
-    if not isinstance(data, dict) or not data.get("id"):
-        raise ValueError(f"Некоректний маніфест версії {mc_version}.")
+        url = _EXTENDED_VERSION_URLS.get(mc_version, "")
+        if not url.startswith("https://skyrising.github.io/"):
+            raise ValueError(f"Version metadata unavailable for {mc_version}.")
+    response = requests.get(url, timeout=15)
+    response.raise_for_status()
+    if expected_sha1 and hashlib.sha1(response.content).hexdigest().lower() != expected_sha1.lower():
+        raise ValueError(f"Version metadata checksum failed for {mc_version}.")
+    data = response.json()
+    if not isinstance(data, dict) or data.get("id") != mc_version:
+        raise ValueError(f"Version metadata identity mismatch for {mc_version}.")
     _normalize_version_manifest_dict(data)
     ver_dir.mkdir(parents=True, exist_ok=True)
     with staged_file(json_path) as tmp:
@@ -903,9 +983,9 @@ def _install_runtime(meta, emit_progress):
     settings = get_settings()
     custom_java = meta.get("java_path") or settings.get("custom_java_path", "")
 
+    _ensure_extended_version_json(mc_version)
     java_exe = _ensure_java_for_version(mc_version, custom_java, emit_progress)
     cb = _make_mll_callback(emit_progress)
-    _ensure_extended_version_json(mc_version)
 
     if loader == "vanilla":
         emit_progress(f"Перевірка/встановлення Minecraft {mc_version}...", 10)
@@ -969,7 +1049,7 @@ def _start_game(instance_id, emit_progress, emit_log, on_exit):
     mc_dir.mkdir(parents=True, exist_ok=True)
 
     settings = get_settings()
-    ram_mb = int(meta.get("ram_mb") or settings.get("default_ram_mb", 4096))
+    ram_mb = validate_ram_mb(meta.get("ram_mb", settings.get("default_ram_mb", 4096)))
     raw_jvm = (meta.get("jvm_args") or settings.get("default_jvm_args") or "").strip()
     jvm_args = [f"-Xmx{ram_mb}M", f"-Xms{min(ram_mb, 1024)}M"]
     if raw_jvm:

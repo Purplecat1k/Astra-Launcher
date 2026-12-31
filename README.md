@@ -5,6 +5,8 @@ Astra Launcher is an independent Windows launcher for Minecraft: Java Edition. I
 ## Features
 
 - Create and manage separate Minecraft instances.
+- Show the full available version catalog, including snapshots, alpha, beta and experimental versions, or switch to releases only in Settings.
+- Detect missing or truncated runtime files before launch and use the Java requirement declared by version metadata.
 - Browse Modrinth and CurseForge catalogs and import `.mrpack` packs.
 - Choose memory and Java settings per instance.
 - View worlds and media, and manage skins from an official Minecraft profile.

@@ -6,7 +6,7 @@ const output = new URL('../../website/', import.meta.url);
 const origin = 'https://astralauncher.com';
 const github = 'https://github.com/Purplecat1k/Astra-Launcher';
 const installer = github + '/releases/latest/download/AstraLauncher-Setup.exe';
-const version = '1.2.8';
+const version = '1.2.9';
 const routes = ['', 'Features', 'Start', 'FAQ'];
 const languages = Object.keys(locales);
 const route = (lang, page) => (lang === 'en' ? '/' : '/' + lang + '/') + routes[page];
